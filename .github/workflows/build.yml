@@ -93,6 +93,7 @@ jobs:
           Remove-Item "$data\Runtime\voice\Lib\site-packages\pip\_vendor\rich\emoji.py"
           & "$data\Runtime\voice\Scripts\python.exe" -m pip install six
           if ($LASTEXITCODE -eq 0) { throw "voice venv should be broken" }
+          $global:LASTEXITCODE = 0
           # 3. cài bản mới đè lên, không gỡ, không chọn lại thư mục
           $setup = (Get-ChildItem dist\DVT-Maker-Setup-*.exe)[0].FullName
           $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER" -Wait -PassThru
@@ -117,6 +118,7 @@ jobs:
           $p = Start-Process -FilePath "C:\dvt_upgrade\DVT Maker.exe" -ArgumentList "--selftest", "$PWD\selftest_upgraded" -Wait -PassThru
           Get-Content selftest_upgraded\selftest.json
           if ($p.ExitCode -ne 0) { throw "upgraded selftest failed: $($p.ExitCode)" }
+          exit 0
       - name: Pre-release
         if: inputs.release
         run: |
