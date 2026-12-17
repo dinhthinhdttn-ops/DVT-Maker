@@ -1,6 +1,6 @@
 ﻿; Inno Setup script. Built by CI: ISCC /DAppVersion=x.y.z /DSrc=<dist folder> installer\dvt.iss
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.1.1"
 #endif
 #ifndef Src
   #define Src "..\dist\DVT Maker"
@@ -29,6 +29,10 @@ CloseApplications=yes
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+
+[InstallDelete]
+; old program files only (the bundled Python and the app code); videos, models and settings are in the data folder
+Type: filesandordirs; Name: "{app}\_internal"
 
 [Files]
 Source: "{#Src}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

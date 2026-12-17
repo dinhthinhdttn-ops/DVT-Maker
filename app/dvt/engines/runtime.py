@@ -8,8 +8,10 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import threading
 from typing import Callable, Optional
 
 from .. import paths
@@ -114,9 +116,66 @@ def _run(cmd: list[str], on_line: Callable[[str], None], cancelled: Callable[[],
         raise RuntimeError_("\n".join(tail[-15:]))
 
 
+# One install at a time: the Settings rows, the pipeline and the selftest can all ask at once, and two pip
+# processes writing into the same venv leave pip itself half-installed (the 0.1.0 "Tải về" bug).
+_LOCK = threading.RLock()
+
+# Importing these touches every part of pip that an install needs.
+_PIP_PROBE = ("import pip._internal.cli.main, pip._internal.cli.main_parser, pip._internal.commands.install, "
+              "pip._internal.index.package_finder, pip._internal.self_outdated_check, pip._vendor.rich.markup")
+
+
+def venv_healthy(venv: str) -> bool:
+    """True when the venv's Python runs and its pip is complete."""
+    py = os.path.join(venv, "Scripts", "python.exe") if os.name == "nt" else os.path.join(venv, "bin", "python")
+    if not os.path.exists(py):
+        return False
+    env = dict(os.environ)
+    env.pop("PYTHONPATH", None)
+    env.pop("PYTHONHOME", None)
+    try:
+        r = subprocess.run([py, "-c", _PIP_PROBE], capture_output=True, env=env, timeout=120, **popen_kwargs())
+    except Exception:
+        return False
+    return r.returncode == 0
+
+
+def _forget_venv(venv_name: str) -> None:
+    st = installed_packs()
+    st = {k: v for k, v in st.items() if k not in PACKS or PACKS[k]["venv"] != venv_name}
+    os.makedirs(paths.runtime_dir(), exist_ok=True)
+    with open(_state_file(), "w", encoding="utf-8") as f:
+        json.dump(st, f, indent=1)
+
+
+def repair_venv(name: str, log: Callable[[str], None] = lambda m: None) -> bool:
+    """If the pack's venv exists but is broken, delete it (and the marks of every pack in it) so it is rebuilt.
+    Returns True when something was removed."""
+    v = venv_dir(name)
+    if not os.path.exists(v) or venv_healthy(v):
+        return False
+    log(f"Môi trường {PACKS[name]['venv']} bị hỏng, đang dựng lại")
+    shutil.rmtree(v, ignore_errors=True)
+    if os.path.exists(v):   # a file still in use: move it aside so a fresh venv can be made
+        os.replace(v, v + f".old{os.getpid()}")
+    _forget_venv(PACKS[name]["venv"])
+    return True
+
+
 def ensure(names: list[str], progress: Optional[Callable[[str, float], None]] = None,
            log: Optional[Callable[[str], None]] = None, cancelled: Callable[[], bool] = lambda: False) -> None:
     """Create the venvs if needed and install every missing pack. progress(label, fraction)."""
+    if not _LOCK.acquire(blocking=False):
+        if progress:
+            progress("Đang chờ mục khác cài xong", 0.0)
+        _LOCK.acquire()
+    try:
+        _ensure(names, progress, log, cancelled)
+    finally:
+        _LOCK.release()
+
+
+def _ensure(names, progress, log, cancelled) -> None:
     progress = progress or (lambda t, f: None)
     log = log or (lambda m: None)
     want: list[str] = []
@@ -124,19 +183,28 @@ def ensure(names: list[str], progress: Optional[Callable[[str, float], None]] = 
         for r in PACKS[n].get("requires", []) + [n]:
             if r not in want:
                 want.append(r)
-    todo = [n for n in want if not pack_ready(n)]
-    if not todo:
+    if all(pack_ready(n) for n in want):
         return
+    # Something has to be installed: first make sure the venvs it goes into are not broken
+    # (a venv left half-done by 0.1.0 is rebuilt here, and the packs in it are installed again).
+    for vname in dict.fromkeys(PACKS[n]["venv"] for n in want):
+        first = next(n for n in want if PACKS[n]["venv"] == vname)
+        repair_venv(first, log)
+    todo = [n for n in want if not pack_ready(n)]
     steps = [(n, s) for n in todo for s in PACKS[n]["steps"]]
     for i, (name, args) in enumerate(steps):
         base = i / len(steps)
         label = PACKS[name]["label"]
         progress(label, base)
         py = venv_python(name)
+        vname = PACKS[name]["venv"]
         if not os.path.exists(py):
             os.makedirs(paths.runtime_dir(), exist_ok=True)
+            shutil.rmtree(venv_dir(name), ignore_errors=True)
+            # The pip that ensurepip puts in the venv is complete and tested; it is not upgraded.
             _run([bundled_python(), "-m", "venv", venv_dir(name)], log, cancelled)
-            _run([py, "-m", "pip", "install", "-q", "-U", "pip"], log, cancelled)
+            if not venv_healthy(venv_dir(name)):
+                raise RuntimeError_("Không tạo được môi trường Python cho " + label)
         seen = [0]
 
         def on_line(line: str, _base=base, _label=label):
@@ -145,7 +213,22 @@ def ensure(names: list[str], progress: Optional[Callable[[str, float], None]] = 
                 seen[0] += 1
                 progress(_label, min(_base + (1 / len(steps)) * min(0.95, seen[0] / 40), 0.999))
 
-        _run([py, "-m", "pip", "install", "--progress-bar", "off", "--prefer-binary", *args], on_line, cancelled)
+        cmd = [py, "-m", "pip", "install", "--progress-bar", "off", "--prefer-binary", *args]
+        try:
+            _run(cmd, on_line, cancelled)
+        except RuntimeError_ as e:
+            if str(e) == "cancelled" or venv_healthy(venv_dir(name)):
+                raise
+            # pip itself broke mid-install: rebuild the venv once and redo this pack from its first step
+            repair_venv(name, log)
+            _run([bundled_python(), "-m", "venv", venv_dir(name)], log, cancelled)
+            for other in want[:want.index(name) + 1]:
+                if PACKS[other]["venv"] != vname:
+                    continue
+                for a in PACKS[other]["steps"]:
+                    _run([py, "-m", "pip", "install", "--progress-bar", "off", "--prefer-binary", *a], on_line, cancelled)
+                if other != name:
+                    _mark(other)
         if args is PACKS[name]["steps"][-1]:
             _mark(name)
     progress("ok", 1.0)

@@ -197,3 +197,100 @@ def run(out_dir: str) -> int:
     with open(os.path.join(out_dir, "selftest.json"), "w", encoding="utf-8") as f:
         json.dump(res, f, indent=1, ensure_ascii=False)
     return 0 if ok else 1
+
+
+def run_packs(out_dir: str) -> int:
+    """`DVT Maker.exe --selftest-packs <thư mục>`: bấm Tải về cả 3 mô hình cùng lúc như trong Cài đặt, trên thư mục
+    dữ liệu thật (không đặt DVT_ROOT), rồi đọc thử một câu bằng VieNeu và cho Whisper nghe lại.
+    Mô hình ảnh (3,5 GB) chỉ cài gói và kiểm import, không tải. Ghi packs.json; mã thoát 0 = đạt."""
+    import threading
+    out_dir = os.path.abspath(out_dir)
+    os.makedirs(out_dir, exist_ok=True)
+    from . import paths
+    from .engines import models as M
+    from .engines import runtime as RT
+    from .engines.runner import run_worker
+    res: dict = {"data_root": paths.data_root(), "before": {}}
+    for v in ("image", "voice"):
+        d = os.path.join(paths.runtime_dir(), v)
+        res["before"][v] = "không có" if not os.path.exists(d) else ("tốt" if RT.venv_healthy(d) else "hỏng")
+    logs: dict = {}
+
+    def download(key: str):          # giống ModelRow.download trong Cài đặt
+        m = M.BY_KEY[key]
+        pack = RT.PACK_OF_KIND[m.kind]
+        t = time.time()
+        lg = logs.setdefault(key, [])
+        try:
+            RT.ensure([pack], progress=lambda lbl, f: lg.append(f"{f:.2f} {lbl}"), log=lg.append)
+            if key != "sdxl_turbo":
+                run_worker("download_worker.py", {"sources": [list(s) for s in m.sources()],
+                                                  "dest": None if m.cache else M.model_dir(key)}, pack=pack)
+                M.mark_installed(key)
+            res[key] = {"ok": True}
+        except Exception as e:  # noqa: BLE001
+            res[key] = {"ok": False, "err": repr(e)[-1500:], "tb": traceback.format_exc()[-2000:]}
+        res[key]["sec"] = round(time.time() - t, 1)
+        res[key]["log_tail"] = lg[-12:]
+        print(key, "OK" if res[key]["ok"] else "LỖI " + res[key]["err"], flush=True)
+
+    ts = [threading.Thread(target=download, args=(k,)) for k in ("sdxl_turbo", "vieneu_turbo", "whisper_small")]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+
+    def check(name, fn):
+        t = time.time()
+        try:
+            res[name] = {"ok": True, **(fn() or {})}
+        except Exception as e:  # noqa: BLE001
+            res[name] = {"ok": False, "err": repr(e)[-1500:], "tb": traceback.format_exc()[-2000:]}
+        res[name]["sec"] = round(time.time() - t, 1)
+        print(name, "OK" if res[name]["ok"] else "LỖI " + res[name]["err"], flush=True)
+
+    def healthy():
+        bad = [v for v in ("image", "voice") if not RT.venv_healthy(os.path.join(paths.runtime_dir(), v))]
+        if bad:
+            raise RuntimeError("pip vẫn hỏng trong: " + ", ".join(bad))
+        r = subprocess.run([RT.venv_python("image"), "-c", "import openvino, diffusers, optimum.intel, torch"],
+                           capture_output=True, text=True, **_nowin())
+        if r.returncode != 0:
+            raise RuntimeError(r.stderr[-800:])
+        return {"ready": {p: RT.pack_ready(p) for p in ("image", "tts", "whisper")}}
+    check("venvs", healthy)
+
+    wav = os.path.join(out_dir, "thu_giong.wav")
+    said = "Cơ quan điều tra đã khởi tố vụ án."
+
+    def speak():
+        got = run_worker("tts_worker.py", {"precision": "fp32", "items": [{"id": "0", "text": said, "out": wav}]},
+                         pack="tts")
+        if not got or not os.path.exists(wav):
+            raise RuntimeError("VieNeu không tạo được tệp giọng")
+        return {"dur": got[0].get("dur")}
+    check("vieneu", speak)
+
+    def listen():
+        from .render.video import ffmpeg_bin
+        w16 = os.path.join(out_dir, "thu_giong16.wav")
+        subprocess.run([ffmpeg_bin(), "-y", "-loglevel", "error", "-i", wav, "-ac", "1", "-ar", "16000", w16],
+                       check=True, **_nowin())
+        got = run_worker("whisper_worker.py", {"model": M.model_dir("whisper_small"), "lang": "vi",
+                                               "items": [{"id": "0", "audio": w16}]}, pack="whisper")
+        heard = " ".join(w[0] for w in (got[0].get("words") or [])) if got else ""
+        if "điều tra" not in heard.lower():
+            raise RuntimeError(f"Whisper nghe được: {heard!r}")
+        return {"heard": heard}
+    check("whisper", listen)
+
+    ok = all(v.get("ok") for k, v in res.items() if isinstance(v, dict) and "ok" in v)
+    res["all_ok"] = ok
+    with open(os.path.join(out_dir, "packs.json"), "w", encoding="utf-8") as f:
+        json.dump(res, f, indent=1, ensure_ascii=False)
+    return 0 if ok else 1
+
+
+def _nowin() -> dict:
+    from .render.video import popen_kwargs
+    return popen_kwargs()

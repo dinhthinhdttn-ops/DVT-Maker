@@ -47,6 +47,10 @@ def main() -> int:
     if "--render-chunk" in sys.argv:
         from dvt.render.chunk import render_chunk
         return render_chunk(sys.argv[sys.argv.index("--render-chunk") + 1])
+    if "--selftest-packs" in sys.argv:
+        i = sys.argv.index("--selftest-packs")
+        from dvt.selftest import run_packs
+        return run_packs(sys.argv[i + 1] if len(sys.argv) > i + 1 else "selftest_packs")
     if "--selftest" in sys.argv:
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         i = sys.argv.index("--selftest")

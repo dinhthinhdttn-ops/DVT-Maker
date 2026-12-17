@@ -12,7 +12,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     defaults:
       run:
         shell: bash
@@ -68,17 +68,68 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "installed selftest failed: $($p.ExitCode)" }
           $u = "C:\dvt_installed\unins000.exe"
           if (Test-Path $u) { Start-Process -FilePath $u -ArgumentList "/VERYSILENT" -Wait }
+      - name: Install over 0.1.0 (no uninstall) and press "Tải về" for all 3 models at once
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          # 1. bản cũ 0.1.0 như máy anh đang dùng
+          gh release download v0.1.0-test.4 --pattern "DVT-Maker-Setup-0.1.0.exe" --dir old --repo $env:GITHUB_REPOSITORY
+          $p = Start-Process -FilePath "old\DVT-Maker-Setup-0.1.0.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/DIR=C:\dvt_upgrade" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "old install failed: $($p.ExitCode)" }
+          # 2. dữ liệu của anh: cài đặt, dự án, giọng, và hai môi trường Python có pip hỏng như trong ảnh lỗi
+          $data = "C:\dvt_data"
+          New-Item -ItemType Directory -Force "$env:APPDATA\DVT Maker", "$data\Projects\Thu-vu-an", "$data\Voices\Giong-anh" | Out-Null
+          Set-Content -Encoding utf8 "$env:APPDATA\DVT Maker\root.json" '{"root": "C:\\dvt_data"}'
+          Set-Content -Encoding utf8 "$data\settings.json" '{"gemini": {"api_key": "khoa-thu-cua-anh"}, "marker": "giu-nguyen"}'
+          Set-Content -Encoding utf8 "$data\Projects\Thu-vu-an\project.json" '{"title": "Thử vụ án"}'
+          Set-Content -Encoding utf8 "$data\Voices\Giong-anh\sample.wav" 'giong'
+          $keep = "$data\settings.json", "$data\Projects\Thu-vu-an\project.json", "$data\Voices\Giong-anh\sample.wav", "$env:APPDATA\DVT Maker\root.json"
+          $before = $keep | ForEach-Object { (Get-FileHash $_).Hash }
+          foreach ($v in "image", "voice") {
+            & "C:\dvt_upgrade\python\python.exe" -m venv "$data\Runtime\$v"
+            if ($LASTEXITCODE -ne 0) { throw "venv $v" }
+          }
+          Remove-Item "$data\Runtime\image\Lib\site-packages\pip\_internal\index\package_finder.py"
+          Remove-Item "$data\Runtime\voice\Lib\site-packages\pip\_vendor\rich\emoji.py"
+          & "$data\Runtime\voice\Scripts\python.exe" -m pip install six
+          if ($LASTEXITCODE -eq 0) { throw "voice venv should be broken" }
+          # 3. cài bản mới đè lên, không gỡ, không chọn lại thư mục
+          $setup = (Get-ChildItem dist\DVT-Maker-Setup-*.exe)[0].FullName
+          $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "upgrade install failed: $($p.ExitCode)" }
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{CEF7A6B8-8DF5-41EA-B3C6-0CE4C85D658E}_is1'
+          $reg = Get-ItemProperty $key
+          "installed version: $($reg.DisplayVersion) at $($reg.InstallLocation)"
+          if ($reg.DisplayVersion -ne $env:VER) { throw "upgrade did not replace 0.1.0" }
+          if (-not $reg.InstallLocation.StartsWith("C:\dvt_upgrade")) { throw "upgrade went to another folder" }
+          if ((Get-ChildItem "C:\Users\$env:USERNAME\AppData\Local\Programs" -Directory -ErrorAction SilentlyContinue | Where-Object Name -eq "DVT Maker")) { throw "second copy installed" }
+          # 4. dữ liệu còn nguyên
+          $after = $keep | ForEach-Object { (Get-FileHash $_).Hash }
+          if (Compare-Object $before $after) { throw "user data changed by the upgrade" }
+          # 5. bấm Tải về cả 3 mô hình cùng lúc, rồi đọc thử và nghe lại
+          $p = Start-Process -FilePath "C:\dvt_upgrade\DVT Maker.exe" -ArgumentList "--selftest-packs", "$PWD\selftest_packs" -PassThru
+          if (-not $p.WaitForExit(50 * 60 * 1000)) { $p.Kill(); throw "packs selftest timed out" }
+          Get-Content selftest_packs\packs.json
+          if ($p.ExitCode -ne 0) { throw "packs selftest failed: $($p.ExitCode)" }
+          $after = $keep | ForEach-Object { (Get-FileHash $_).Hash }
+          if (Compare-Object $before $after) { throw "user data changed by the model download" }
+          # 6. bản đã nâng cấp vẫn chạy đủ bài kiểm thường
+          $p = Start-Process -FilePath "C:\dvt_upgrade\DVT Maker.exe" -ArgumentList "--selftest", "$PWD\selftest_upgraded" -Wait -PassThru
+          Get-Content selftest_upgraded\selftest.json
+          if ($p.ExitCode -ne 0) { throw "upgraded selftest failed: $($p.ExitCode)" }
       - name: Pre-release
         if: inputs.release
         run: |
           tag="v${VER}-test.${GITHUB_RUN_NUMBER}"
           gh release create "$tag" dist/DVT-Maker-Setup-*.exe --prerelease --title "DVT Maker ${VER} (bản dùng thử ${GITHUB_RUN_NUMBER})" \
-            --notes "Bản cài Windows để dùng thử. Mô hình AI tải sau trong tool (Cài đặt → Mô hình)."
+            --notes "Bản cài Windows để dùng thử, cài đè lên bản cũ được. Mô hình AI tải sau trong tool (Cài đặt → Mô hình AI)."
       - name: Publish selftest output
         if: always()
         run: |
           mkdir -p out
           cp -r selftest_built out/ 2>/dev/null || true
           cp -r selftest_installed out/ 2>/dev/null || true
+          cp -r selftest_packs out/ 2>/dev/null || true
+          cp -r selftest_upgraded out/ 2>/dev/null || true
           ls -la dist > out/dist.txt 2>/dev/null || true
           bash ci/publish_results.sh build-windows out
