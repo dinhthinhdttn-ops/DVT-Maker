@@ -1,0 +1,276 @@
+# Từ mượn, thuật ngữ công nghệ, kinh tế, pháp lý hay gặp -> cách đọc tiếng Việt
+# viết|cách đọc|ghi chú
+online|on-lai
+offline|óp-lai
+livestream|lai-xờ-trim
+live|lai
+stream|xờ-trim
+streamer|xờ-tri-mơ
+video|vi-đê-ô
+clip|clíp
+app|áp
+website|oép-sai
+web|oép
+link|linh
+click|cờ-lích
+like|lai
+share|se
+comment|com-men
+post|pốt
+fanpage|phen-pết
+page|pết
+group|gờ-rúp
+admin|át-min
+inbox|in-bốc
+email|i-meo
+e-mail|i-meo
+mail|meo
+wifi|oai-phai
+Wi-Fi|oai-phai
+WiFi|oai-phai
+internet|in-tơ-nét
+Internet|in-tơ-nét
+online banking|on-lai banh-kinh
+Internet Banking|in-tơ-nét banh-kinh
+internet banking|in-tơ-nét banh-kinh
+mobile banking|mô-bai banh-kinh
+e-banking|i banh-kinh
+banking|banh-kinh
+password|pát-xuốt
+username|diu-dơ-nêm
+account|ắc-cao
+OTP|ô-tê-pê
+PIN|pin
+SIM|sim
+eSIM|i-sim
+QR|kiu-a
+mã QR|mã kiu-a
+QR code|kiu-a cốt
+ATM|a-tê-mờ
+POS|pốt
+app ngân hàng|áp ngân hàng
+smartphone|xmát-phôn
+laptop|láp-tốp
+PC|pi-xi
+tablet|táp-lét
+camera|ca-mê-ra
+CCTV|xi-xi-ti-vi
+GPS|gi-pi-ét
+Bluetooth|blu-tút
+USB|u-ét-bê
+AI|ây-ai
+A.I.|ây-ai
+IT|ai-ti
+hacker|hắc-cơ
+hack|hắc
+virus|vi-rút
+malware|man-oe
+ransomware|ren-xơm-oe
+phishing|phít-sinh
+deepfake|đíp-phếch
+deepfakes|đíp-phếch
+scam|xcam
+spam|xpam
+bot|bốt
+chatbot|chát-bốt
+data|đa-ta
+dữ liệu|dữ liệu
+server|xơ-vơ
+cloud|cờ-lao
+software|xóp-oe
+hardware|hát-oe
+code|cốt
+coder|cốt-đơ
+blockchain|blốc-chên
+crypto|cờ-ríp-tô
+token|tô-cần
+coin|coi
+NFT|en-ép-tê
+ví điện tử|ví điện tử
+sàn crypto|sàn cờ-ríp-tô
+forex|phô-rếch
+Forex|phô-rếch
+trading|tre-đinh
+trader|tre-đơ
+margin|ma-gin
+futures|phiu-chơ
+Ponzi|pông-di
+đa cấp|đa cấp
+KOL|kây-ô-eo
+KOC|kây-ô-xi
+influencer|in-phlu-en-xơ
+idol|ai-đồ
+fan|phan
+hot|hót
+trend|tren
+viral|vai-rồ
+TikToker|tíc-tốc-cơ
+YouTuber|du-túp-bơ
+vlogger|vờ-lốc-gơ
+blogger|blốc-gơ
+marketing|ma-két-tinh
+sale|xeo
+sales|xeo
+voucher|vau-chơ
+deal|đin
+ship|síp
+shipper|síp-pơ
+COD|xê-ô-đê
+logistics|lô-gít-tíc
+startup|xtát-áp
+CEO|xi-i-âu
+CFO|xi-ép-âu
+CTO|xi-ti-âu
+COO|xi-âu-âu
+Chủ tịch HĐQT|Chủ tịch hội đồng quản trị
+HĐQT|hội đồng quản trị
+ĐHĐCĐ|đại hội đồng cổ đông
+GDP|gờ-đê-pê
+GNP|gờ-en-pê
+CPI|xê-pê-i
+PMI|pê-em-i
+FDI|ép-đê-i
+ODA|ô-đê-a
+IPO|i-pê-ô
+M&A|em và a
+VAT|vát
+ROE|rô-e
+ROA|rô-a
+EPS|e-pê-ét
+P/E|pê trên e
+EBITDA|ê-bít-đa
+KPI|kây-pi-ai
+B2B|bi tu bi
+B2C|bi tu xi
+USD/VND|tỷ giá đô la Mỹ và đồng Việt Nam
+lãi suất|lãi suất
+trái phiếu|trái phiếu
+cổ phiếu|cổ phiếu
+ETF|i-ti-ép
+fund|phăn
+quỹ ETF|quỹ i-ti-ép
+holding|hôn-đinh
+group|gờ-rúp
+corporation|coóc-pô-rây-sần
+Corp|coóc
+Inc|in
+Ltd|li-mi-tịt
+Co., Ltd|công ty trách nhiệm hữu hạn
+JSC|công ty cổ phần
+ESG|i-ét-gi
+Covid|cô-vít
+COVID-19|cô-vít mười chín
+Covid-19|cô-vít mười chín
+SARS-CoV-2|xa-xơ cô-vi hai
+PCR|pê-xê-e-rờ
+vaccine|vắc-xin
+vắc xin|vắc-xin
+ADN|a-đê-en
+DNA|a-đê-en
+ICU|i-xê-u
+HIV|hát-i-vê
+AIDS|ết
+cocaine|cô-ca-in
+heroin|hê-rô-in
+ketamine|ke-ta-min
+ma túy đá|ma túy đá
+methamphetamine|mét-am-phê-ta-min
+MDMA|em-đê-em-a
+ecstasy|thuốc lắc
+fentanyl|phen-ta-nin
+cannabis|cần sa
+marijuana|cần sa
+casino|ca-si-nô
+cá độ|cá độ
+game|ghêm
+game online|ghêm on-lai
+app vay|áp vay
+tín dụng đen|tín dụng đen
+SOS|ét-ô-ét
+DIY|đi-ai-oai
+FAQ|ép-a-kiu
+VIP|vi-ai-pi
+MC|em-xi
+DJ|đi-giây
+PR|pi-a
+CV|xi-vi|khi là sơ yếu lý lịch
+HR|ếch-a
+OK|ô-kê
+ok|ô-kê
+OKe|ô-kê
+vs|đấu với
+VS|đấu với
+v.v.|vân vân
+v.v|vân vân
+etc.|vân vân
+TV|ti-vi
+tivi|ti-vi
+radio|ra-đi-ô
+showroom|sô-rum
+studio|xtu-đi-ô
+resort|ri-dọt
+homestay|hôm-xtây
+spa|xpa
+gym|dim
+massage|mát-xa
+karaoke|ka-ra-ô-kê
+bar|ba
+pub|pắp
+club|clắp
+taxi|tắc-xi
+container|công-ten-nơ
+cabin|ca-bin
+camera hành trình|ca-mê-ra hành trình
+drone|đrôn
+flycam|phlai-cam
+robot|rô-bốt
+pin|pin
+sạc|sạc
+model|mô-đen
+show|sô
+tour|tua
+visa|vi-sa
+passport|pát-xpọt
+check-in|chéc-in
+check out|chéc-ao
+booking|búc-kinh
+online shop|on-lai sóp
+shop|sóp
+mall|mon
+siêu thị mini|siêu thị mi-ni
+mini|mi-ni
+super|xu-pơ
+premium|pre-mi-ầm
+pro|prô
+max|mắc
+plus|plớt
+ultra|un-tra
+version|vơ-sần
+update|ắp-đết
+upload|ắp-lốt
+download|đao-lốt
+file|phai
+PDF|pê-đê-ép
+Word|guốt
+Excel|ếch-xen
+slide|xlai
+selfie|xen-phi
+photo|phô-tô
+photoshop|phô-tô-sóp
+filter|phin-tơ
+podcast|pót-cát
+series|xi-ri
+trailer|trây-lơ
+poster|pốt-xtơ
+logo|lô-gô
+slogan|xlô-gần
+brand|bren
+branding|bren-đinh
+fake|phếch
+real|ri-ồ
+test|tét
+check|chéc
+team|tim
+leader|li-đơ
+manager|ma-na-giơ
+boss|bốt

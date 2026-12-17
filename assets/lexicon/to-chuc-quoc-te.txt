@@ -1,0 +1,73 @@
+# Tổ chức quốc tế, cơ quan nước ngoài
+# viết|cách đọc|ghi chú
+UN|Liên Hợp Quốc
+WHO|Tổ chức Y tế Thế giới
+UNESCO|U-nét-xcô
+UNICEF|U-ni-xép
+UNDP|Chương trình Phát triển Liên Hợp Quốc
+UNHCR|Cao ủy Liên Hợp Quốc về người tị nạn
+UNODC|Văn phòng Liên Hợp Quốc về ma túy và tội phạm
+FAO|Tổ chức Nông lương Liên Hợp Quốc
+ILO|Tổ chức Lao động Quốc tế
+IMF|Quỹ Tiền tệ Quốc tế
+WB|Ngân hàng Thế giới
+World Bank|Ngân hàng Thế giới
+ADB|Ngân hàng Phát triển châu Á
+AIIB|Ngân hàng Đầu tư Cơ sở hạ tầng châu Á
+WTO|Tổ chức Thương mại Thế giới
+OECD|Tổ chức Hợp tác và Phát triển Kinh tế
+OPEC|Ô-pếch
+OPEC+|Ô-pếch cộng
+APEC|A-pếch
+ASEM|A-xem
+G7|nhóm gờ bảy
+G20|nhóm gờ hai mươi
+BRICS|bờ-ríc
+NATO|Na-tô
+EU|Liên minh châu Âu
+ECB|Ngân hàng Trung ương châu Âu
+Fed|Phét
+FED|Phét
+FDA|Cục Quản lý Thực phẩm và Dược phẩm Mỹ
+CDC Mỹ|Trung tâm Kiểm soát và Phòng ngừa Dịch bệnh Mỹ
+FBI|ép-bi-ai
+CIA|xi-ai-ê
+NSA|en-ét-ê
+DEA|đi-i-ê
+NASA|Na-xa
+Interpol|In-tơ-pôn
+INTERPOL|In-tơ-pôn
+Europol|Ơ-rô-pôn
+ICC|Tòa án Hình sự Quốc tế
+ICJ|Tòa án Công lý Quốc tế
+IAEA|Cơ quan Năng lượng nguyên tử Quốc tế
+FIFA|Phi-pha
+UEFA|U-ê-pha
+IOC|Ủy ban Olympic Quốc tế
+AFF|a-ép-ép
+AFC|a-ép-xê
+SEA Games|xi gêm
+Olympic|Ô-lim-pích
+World Cup|uơn cúp
+EURO|Ơ-rô|giải bóng đá châu Âu
+FATF|Lực lượng Đặc nhiệm Tài chính
+SWIFT|xuýp
+CPTPP|xê-pê-tê-pê-pê
+RCEP|ác-xép
+EVFTA|e-vê-ép-tê-a
+FTA|hiệp định thương mại tự do
+TPP|tê-pê-pê
+SEC|Ủy ban Chứng khoán Mỹ
+NYSE|Sở Giao dịch Chứng khoán New York
+NASDAQ|nát-đác
+Nasdaq|nát-đác
+Dow Jones|đao giôn
+S&P 500|ét en pi năm trăm
+Pentagon|Lầu Năm Góc
+White House|Nhà Trắng
+Kremlin|Điện Kremlin
+Congress|Quốc hội Mỹ
+Senate|Thượng viện
+MI6|em ai sáu
+KGB|ca-gờ-bê
+Mossad|Mốt-xát

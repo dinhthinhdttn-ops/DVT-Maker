@@ -1,0 +1,265 @@
+# Thương hiệu, ứng dụng, công ty nước ngoài -> phiên âm tiếng Việt
+# viết|cách đọc|ghi chú
+Facebook|phây-búc
+FB|phây-búc
+Messenger|mét-xen-giơ
+Instagram|in-xta-grem
+Threads|thrét
+WhatsApp|oát-sáp
+Telegram|tê-lê-grem
+Zalo|da-lô
+Viber|vai-bơ
+Signal|xích-nồ
+WeChat|uy-chát
+Line|lai
+TikTok|tíc-tốc
+Douyin|đẩu âm
+YouTube|du-túp
+Youtube|du-túp
+Google|gu-gồ
+Gmail|gờ-meo
+Google Maps|gu-gồ máp
+Chrome|crôm
+Gemini|giê-mi-nai
+ChatGPT|chát-gi-pi-ti
+OpenAI|ô-pần-ây-ai
+Claude|cờ-lốt
+Anthropic|en-thrô-píc
+Copilot|cô-pai-lốt
+Microsoft|mai-crô-sốp
+Windows|uyn-đâu
+Office|óp-phít
+Excel|ếch-xen
+Word|guốt
+PowerPoint|pao-ơ-poi
+Teams|tim
+Outlook|áo-lúc
+Skype|xkai
+LinkedIn|linh-đin
+Twitter|tuýt-tơ
+X|ích|khi là mạng xã hội X
+Apple|áp-pồ
+iPhone|ai-phôn
+iPad|ai-pét
+MacBook|mác-búc
+iOS|ai-ô-ét
+iCloud|ai-cờ-lao
+App Store|áp xto
+Android|an-đroi
+Samsung|sam-sung
+Galaxy|ga-lắc-xi
+Xiaomi|xao-mi
+Huawei|hoa-uây
+Oppo|óp-pồ
+OPPO|óp-pồ
+Vivo|vi-vô
+Realme|ri-eo-mi
+Nokia|nô-ki-a
+Sony|xô-ni
+LG|eo-gi
+Lenovo|lê-nô-vô
+Dell|đeo
+HP|hát-pê|khi là hãng máy tính
+Asus|a-xút
+Acer|ây-xơ
+Intel|in-teo
+AMD|a-em-đê
+Nvidia|en-vi-đi-a
+NVIDIA|en-vi-đi-a
+Qualcomm|qua-com
+TSMC|tê-ét-em-xê
+Foxconn|phốc-con
+Tesla|tét-la
+SpaceX|xpết-ích
+Starlink|xta-linh
+Amazon|a-ma-dôn
+eBay|i-bây
+Alibaba|a-li-ba-ba
+Taobao|đào bảo
+1688|một sáu tám tám
+Temu|tê-mu
+Shein|si-in
+Shopee|sốp-pi
+Lazada|la-da-đa
+Tiki|ti-ki
+Sendo|xen-đô
+Grab|gráp
+Gojek|gô-giéc
+Be|bi|khi là ứng dụng gọi xe
+Xanh SM|xanh ét-em
+Uber|u-bơ
+Airbnb|e-bi-en-bi
+Booking|búc-kinh
+Agoda|a-gô-đa
+Traveloka|tra-vơ-lô-ca
+Netflix|nét-phlíc
+Spotify|xpô-ti-phai
+Disney|đít-xni
+Visa|vi-sa
+Mastercard|mát-tơ-cát
+MasterCard|mát-tơ-cát
+JCB|giê-xê-bê
+PayPal|pây-pan
+MoMo|mô-mô
+ZaloPay|da-lô-pây
+VNPay|vê-en-pây
+ShopeePay|sốp-pi-pây
+Viettel Money|vi-ét-ten ma-ni
+Binance|bai-nen
+Coinbase|coi-bết
+OKX|ô-ca-ích
+Bybit|bai-bít
+MetaMask|mê-ta-mát
+Meta|mê-ta
+Toyota|tô-y-ô-ta
+Honda|hôn-đa
+Yamaha|ya-ma-ha
+Suzuki|xu-du-ki
+Mazda|mát-đa
+Nissan|ni-xan
+Mitsubishi|mít-xu-bi-si
+Hyundai|huyn-đai
+Kia|ki-a
+Ford|pho
+Mercedes|méc-xê-đét
+Mercedes-Benz|méc-xê-đét ben
+BMW|bê-em-vê
+Audi|au-đi
+Porsche|pót-sơ
+Lexus|lếch-xớt
+Ferrari|phe-ra-ri
+Lamborghini|lam-bo-ghi-ni
+Rolls-Royce|rôn-roi
+Bentley|ben-li
+Volkswagen|phôn-xờ-va-gân
+Vespa|vét-pa
+VinFast|vin-phát
+Vingroup|vin-grúp
+Vinhomes|vin-hôm
+Vinamilk|vi-na-miu
+Viettel|vi-ét-ten
+Vietcombank|vi-ét-com-banh
+VietinBank|vi-ét-tin-banh
+BIDV|bê-i-đê-vê
+Agribank|a-gri-banh
+Techcombank|tếch-com-banh
+VPBank|vê-pê-banh
+MB|em-bê|khi là ngân hàng
+MBBank|em-bê-banh
+ACB|a-xê-bê
+Sacombank|xa-com-banh
+SHB|ét-hát-bê
+TPBank|tê-pê-banh
+HDBank|hát-đê-banh
+SCB|ét-xê-bê
+OceanBank|ô-sần-banh
+Eximbank|ếch-xim-banh
+Vietjet|vi-ét-giét
+Vietjet Air|vi-ét-giét e
+Vietnam Airlines|vi-ét-nam e-lai
+Bamboo Airways|bam-bu e-uây
+Masan|ma-xan
+Hòa Phát|Hòa Phát
+FPT|ép-pê-tê
+Mobifone|mô-bi-phôn
+Vinaphone|vi-na-phôn
+Nike|nai-ki
+Adidas|a-đi-đát
+Puma|pu-ma
+Gucci|gu-chi
+Louis Vuitton|lu-i vi-tông
+LV|eo-vê
+Chanel|sa-nen
+Hermes|ẹc-mét
+Hermès|ẹc-mét
+Dior|đi-o
+Prada|pra-đa
+Rolex|rô-lếch
+Patek Philippe|pa-téc phi-líp
+Cartier|các-ti-ê
+Coca-Cola|cô-ca cô-la
+Pepsi|pép-xi
+Nestle|nét-lê
+Nestlé|nét-lê
+Unilever|iu-ni-li-vơ
+P&G|pê và gê
+McDonald's|mác-đô-nan
+KFC|ca-ép-xê
+Starbucks|xta-bấc
+Highlands|hai-lần
+Highlands Coffee|hai-lần cóp-phi
+Lotteria|lốt-tê-ri-a
+Jollibee|giô-li-bi
+Pizza Hut|pi-da hát
+Circle K|xơ-cồ cây
+7-Eleven|xe-vần i-le-vần
+GS25|gi-ét hai lăm
+Walmart|oan-mát
+Costco|cốt-xcô
+IKEA|i-kê-a
+Uniqlo|iu-ni-clô
+Zara|da-ra
+H&M|hát và em
+Boeing|bô-ing
+Airbus|e-bớt
+Pfizer|phai-dơ
+Moderna|mô-đéc-na
+AstraZeneca|át-tra-dê-nê-ca
+Johnson & Johnson|giôn-xơn en giôn-xơn
+Bayer|bai-ơ
+Shell|sen
+ExxonMobil|ếch-xon mô-bin
+Chevron|sép-rôn
+BP|bê-pê
+Goldman Sachs|gôn-man xắc
+JPMorgan|giê-pê moóc-gần
+Morgan Stanley|moóc-gần xtan-li
+Citibank|xi-ti-banh
+HSBC|hát-ét-bê-xê
+Standard Chartered|xtan-đát cha-tợt
+Deutsche Bank|đoi-chơ banh
+Credit Suisse|cre-đít xuýt
+UBS|u-bê-ét
+BlackRock|bờ-lách-rốc
+Berkshire Hathaway|bơ-cơ-sai ha-thơ-uây
+Bloomberg|blum-bơ
+Reuters|roi-tơ
+AFP|a-ép-pê
+AP|a-pê
+BBC|bi-bi-xi
+CNN|xi-en-en
+CNBC|xi-en-bi-xi
+Fox News|phốc niu
+New York Times|niu oóc tai
+Washington Post|oa-sinh-tơn pốt
+Wall Street Journal|oan xtrít giơ-nồ
+Financial Times|phai-nan-sồ tai
+Forbes|phoóc
+Fortune|pho-chun
+Nikkei|ních-kây
+Xinhua|Tân Hoa xã
+Yonhap|Yonhap
+Kyodo|Ky-ô-đô
+Wikipedia|uy-ki-pê-đi-a
+Canva|can-va
+Zoom|dum
+Dropbox|đróp-bốc
+OneDrive|oăn-đrai
+Notion|nâu-sần
+Slack|xlác
+Discord|đít-co
+Reddit|rét-đít
+Pinterest|pin-tơ-rét
+Snapchat|xnáp-chát
+Tinder|tin-đơ
+Roblox|rô-blốc
+Minecraft|mai-cờ-ráp
+PUBG|pắp-gi
+Garena|ga-rê-na
+Liên Quân|Liên Quân
+Steam|xtim
+PlayStation|plây-xtây-sần
+Xbox|ích-bốc
+Nintendo|nin-ten-đô
+Bitmain|bít-men
+Huione|huy-oăn

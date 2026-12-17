@@ -1,0 +1,145 @@
+# Đơn vị đo: chỉ đọc theo cách này khi đứng ngay sau một con số (vd "5 m" -> năm mét; chữ "m" đứng riêng thì không đổi)
+# viết|cách đọc|ghi chú
+km|ki-lô-mét
+m|mét
+cm|xen-ti-mét
+mm|mi-li-mét
+dm|đề-xi-mét
+µm|mi-crô-mét
+μm|mi-crô-mét
+nm|na-nô-mét
+kg|ki-lô-gam
+g|gam
+mg|mi-li-gam
+µg|mi-crô-gam
+t|tấn
+yến|yến
+tạ|tạ
+ha|héc-ta
+m2|mét vuông
+m²|mét vuông
+km2|ki-lô-mét vuông
+km²|ki-lô-mét vuông
+cm2|xen-ti-mét vuông
+cm²|xen-ti-mét vuông
+mm2|mi-li-mét vuông
+m3|mét khối
+m³|mét khối
+cm3|xen-ti-mét khối
+cm³|xen-ti-mét khối
+l|lít
+L|lít
+ml|mi-li-lít
+mL|mi-li-lít
+°C|độ xê
+℃|độ xê
+°F|độ ép
+°|độ
+%|phần trăm
+‰|phần nghìn
+kWh|ki-lô-oát giờ
+MWh|mê-ga-oát giờ
+GWh|gi-ga-oát giờ
+TWh|tê-ra-oát giờ
+W|oát
+kW|ki-lô-oát
+MW|mê-ga-oát
+GW|gi-ga-oát
+kVA|ki-lô-vôn am-pe
+V|vôn
+kV|ki-lô-vôn
+mV|mi-li-vôn
+A|am-pe
+mA|mi-li-am-pe
+mAh|mi-li-am-pe giờ
+Ah|am-pe giờ
+Hz|héc
+kHz|ki-lô-héc
+MHz|mê-ga-héc
+GHz|gi-ga-héc
+B|bai
+KB|ki-lô-bai
+kB|ki-lô-bai
+MB|mê-ga-bai
+GB|gi-ga-bai
+TB|tê-ra-bai
+PB|pê-ta-bai
+bit|bít
+kbps|ki-lô-bít trên giây
+Mbps|mê-ga-bít trên giây
+Gbps|gi-ga-bít trên giây
+km/h|ki-lô-mét trên giờ
+kph|ki-lô-mét trên giờ
+m/s|mét trên giây
+mph|dặm trên giờ
+km/l|ki-lô-mét trên lít
+l/100km|lít trên một trăm ki-lô-mét
+h|giờ
+giờ|giờ
+p|phút
+ph|phút
+min|phút
+s|giây
+ms|mi-li-giây
+ns|na-nô-giây
+inch|inh
+in|inh
+"|inh
+ft|phít
+yd|thước Anh
+mi|dặm
+lb|pao
+lbs|pao
+oz|ao-xơ
+cal|ca-lo
+kcal|ki-lô-ca-lo
+kJ|ki-lô-giun
+J|giun
+N|niu-tơn
+Pa|pát-xcan
+kPa|ki-lô-pát-xcan
+MPa|mê-ga-pát-xcan
+atm|át-mốt-phe
+bar|ba
+psi|pi-ét-xi
+mmHg|mi-li-mét thủy ngân
+dB|đề-xi-ben
+ppm|phần triệu
+ppb|phần tỷ
+px|pích-xen
+MP|mê-ga-pích-xen
+fps|khung hình trên giây
+rpm|vòng trên phút
+vòng/phút|vòng trên phút
+HP|mã lực
+hp|mã lực
+CV|mã lực
+cc|xê-xê
+CC|xê-xê
+mg/l|mi-li-gam trên lít
+mg/dl|mi-li-gam trên đề-xi-lít
+µg/m³|mi-crô-gam trên mét khối
+µg/m3|mi-crô-gam trên mét khối
+mmol/l|mi-li-mol trên lít
+IU|đơn vị quốc tế
+mSv|mi-li-xi-vớt
+Sv|xi-vớt
+kt|ki-lô-tấn
+Mt|triệu tấn
+TEU|tê-ê-u
+DWT|tấn trọng tải
+tấn/năm|tấn mỗi năm
+người/km²|người trên ki-lô-mét vuông
+người/km2|người trên ki-lô-mét vuông
+đ/kWh|đồng trên ki-lô-oát giờ
+đ/kg|đồng một ki-lô-gam
+đ/lít|đồng một lít
+USD/thùng|đô la Mỹ một thùng
+USD/tấn|đô la Mỹ một tấn
+USD/ounce|đô la Mỹ một ao-xơ
+triệu đồng/lượng|triệu đồng một lượng
+đồng/lượng|đồng một lượng
+chỉ|chỉ
+lượng|lượng
+cây|cây
+thùng|thùng

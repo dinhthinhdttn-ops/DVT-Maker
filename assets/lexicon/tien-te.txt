@@ -1,0 +1,65 @@
+# Tiền tệ: đọc khi đứng cạnh số (vd 5 USD, $5, 1,2 tỷ USD)
+# viết|cách đọc|ghi chú
+VND|đồng
+VNĐ|đồng
+vnđ|đồng
+vnd|đồng
+đ|đồng
+đồng|đồng
+USD|đô la Mỹ
+US$|đô la Mỹ
+$|đô la
+EUR|ơ-rô
+€|ơ-rô
+euro|ơ-rô
+GBP|bảng Anh
+£|bảng Anh
+JPY|yên Nhật
+¥|yên
+yen|yên
+CNY|nhân dân tệ
+RMB|nhân dân tệ
+KRW|uôn Hàn Quốc
+₩|uôn
+THB|bạt Thái
+SGD|đô la Xin-ga-po
+AUD|đô la Úc
+CAD|đô la Ca-na-đa
+NZD|đô la Niu Di-lân
+HKD|đô la Hồng Công
+TWD|Đài tệ
+NT$|Đài tệ
+RUB|rúp Nga
+₽|rúp
+INR|ru-pi Ấn Độ
+₹|ru-pi
+LAK|kíp Lào
+KHR|riên Cam-pu-chia
+MYR|ring-git Ma-lai-xi-a
+IDR|ru-pi-a In-đô-nê-xi-a
+PHP|pê-xô Phi-líp-pin
+CHF|phơ-răng Thụy Sĩ
+SEK|cu-ron Thụy Điển
+NOK|cu-ron Na Uy
+DKK|cu-ron Đan Mạch
+AED|đi-ram U-AE
+SAR|ri-an Ả Rập Xê-út
+TRY|li-ra Thổ Nhĩ Kỳ
+MXN|pê-xô Mê-hi-cô
+BRL|re-an Bra-xin
+ZAR|răng Nam Phi
+MMK|kyat Mi-an-ma
+BND|đô la Bru-nây
+BTC|bít-coi|chỉ đọc vậy khi là tiền số; nếu là Ban tổ chức hay Bộ Tài chính thì viết đủ chữ
+bitcoin|bít-coi
+Bitcoin|bít-coi
+ETH|ê-thê-ri-um
+Ethereum|ê-thê-ri-um
+USDT|u-ét-đê-tê
+Tether|tê-thơ
+BNB|bê-en-bê
+XRP|ích-a-pê
+Dogecoin|đốt-coi
+Solana|xô-la-na
+stablecoin|xtây-bồ-coi
+altcoin|an-coi

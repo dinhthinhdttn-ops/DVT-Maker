@@ -1,0 +1,111 @@
+# Tên người nước ngoài hay gặp trong tin tức -> phiên âm
+# viết|cách đọc|ghi chú
+Donald Trump|Đô-nan Trăm
+Trump|Trăm
+Joe Biden|Giô Bai-đần
+Biden|Bai-đần
+Barack Obama|Ba-rắc Ô-ba-ma
+Obama|Ô-ba-ma
+Kamala Harris|Ca-ma-la Ha-rít
+Hillary Clinton|Hi-la-ri Clin-tơn
+Bill Clinton|Bin Clin-tơn
+George W. Bush|Gioóc Bút
+Vladimir Putin|Vla-đi-mia Pu-tin
+Putin|Pu-tin
+Volodymyr Zelensky|Vô-lô-đi-mia Dê-len-xki
+Zelensky|Dê-len-xki
+Xi Jinping|Tập Cận Bình
+Li Qiang|Lý Cường
+Kim Jong-un|Kim Châng-un
+Yoon Suk-yeol|Yun Xúc-yeol
+Lee Jae-myung|Li Chê-miêng
+Fumio Kishida|Phu-mi-ô Ki-si-đa
+Shinzo Abe|Sin-dô A-bê
+Shigeru Ishiba|Si-ghê-ru I-si-ba
+Sanae Takaichi|Xa-na-ê Ta-ca-i-chi
+Narendra Modi|Na-ren-đra Mô-đi
+Emmanuel Macron|Ê-ma-nu-en Ma-crông
+Macron|Ma-crông
+Olaf Scholz|Ô-láp Sôn
+Friedrich Merz|Phri-đrích Mẹc
+Angela Merkel|Ăng-giê-la Méc-ken
+Rishi Sunak|Ri-si Xu-nác
+Keir Starmer|Kia Xta-mơ
+Boris Johnson|Bô-rít Giôn-xơn
+King Charles|Vua Sác-lơ
+Benjamin Netanyahu|Ben-gia-min Nê-ta-ny-a-hu
+Netanyahu|Nê-ta-ny-a-hu
+Recep Tayyip Erdogan|Rê-gép Tay-íp Ẹc-đô-gan
+Erdogan|Ẹc-đô-gan
+Prabowo Subianto|Pra-bô-vô Xu-bi-an-tô
+Joko Widodo|Giô-cô Uy-đô-đô
+Anwar Ibrahim|An-oa I-bra-him
+Hun Sen|Hun Xen
+Hun Manet|Hun Ma-nét
+Paetongtarn Shinawatra|Pết-tông-tan Sin-na-oát
+Thaksin Shinawatra|Thạc-xin Sin-na-oát
+Ferdinand Marcos|Phẹc-đi-năng Mác-cốt
+Lee Hsien Loong|Lý Hiển Long
+Lawrence Wong|Hoàng Tuần Tài
+Elon Musk|I-lơn Mớt
+Musk|Mớt
+Bill Gates|Bin Ghết
+Mark Zuckerberg|Mác Dắc-cơ-bớc
+Zuckerberg|Dắc-cơ-bớc
+Jeff Bezos|Giép Bê-dốt
+Tim Cook|Tim Cúc
+Steve Jobs|Xti-vơ Gióp
+Sundar Pichai|Xun-đa Pi-chai
+Satya Nadella|Xát-ya Na-đê-la
+Jensen Huang|Gien-xần Hoàng
+Sam Altman|Xam An-tơ-man
+Warren Buffett|Oa-ren Bắp-phét
+Jack Ma|Mã Vân
+Changpeng Zhao|Triệu Trường Bằng
+Sam Bankman-Fried|Xam Banh-man Phrít
+Do Kwon|Đô Quan
+Bernie Madoff|Bơ-ni Mây-đóp
+Charles Ponzi|Sác-lơ Pông-di
+Jeffrey Epstein|Giép-phri Ép-xtin
+Pablo Escobar|Pa-blô Ét-xcô-ba
+El Chapo|En Cha-pô
+Al Capone|An Ca-pôn
+Ted Bundy|Tét Ban-đi
+Jack the Ripper|Giắc Đồ Tể
+Sherlock Holmes|Séc-lốc Hôm
+Lionel Messi|Li-ô-nen Mét-xi
+Messi|Mét-xi
+Cristiano Ronaldo|Crít-xti-a-nô Rô-nan-đô
+Ronaldo|Rô-nan-đô
+Taylor Swift|Tay-lơ Xuýp
+Michael Jackson|Mai-cồ Giếch-xơn
+Albert Einstein|An-bớt Anh-xtanh
+Isaac Newton|I-xắc Niu-tơn
+Napoleon|Na-pô-lê-ông
+Adolf Hitler|A-đôn Hít-le
+Hitler|Hít-le
+Joseph Stalin|Giô-xép Xta-lin
+Stalin|Xta-lin
+Vladimir Lenin|Vla-đi-mia Lê-nin
+Lenin|Lê-nin
+Karl Marx|Các Mác
+Mahatma Gandhi|Ma-hát-ma Găng-đi
+Nelson Mandela|Nen-xơn Man-đê-la
+Winston Churchill|Uyn-xtơn Sớc-sin
+John F. Kennedy|Giôn Ken-nơ-đi
+Abraham Lincoln|Áp-ra-ham Lin-côn
+Martin Luther King|Mác-tin Lu-thơ King
+Pope Francis|Giáo hoàng Phan-xi-cô
+Pope Leo XIV|Giáo hoàng Lê-ô mười bốn
+Antonio Guterres|An-tô-ni-ô Gu-tê-rét
+Christine Lagarde|Crít-xtin La-gác
+Jerome Powell|Giê-rôm Pao-ơn
+Powell|Pao-ơn
+Kristalina Georgieva|Crít-ta-li-na Gioóc-ghi-ê-va
+Ursula von der Leyen|U-xu-la phôn đe Lây-en
+Marco Rubio|Mác-cô Ru-bi-ô
+JD Vance|giây-đi Ven
+Antony Blinken|An-tô-ni Blinh-cần
+Sergei Lavrov|Xéc-gây La-vrốp
+Wang Yi|Vương Nghị
+Kim Yo-jong|Kim Dư-chong

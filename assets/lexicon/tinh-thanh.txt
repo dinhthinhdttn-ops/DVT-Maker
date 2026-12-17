@@ -1,0 +1,72 @@
+# 34 tỉnh, thành từ ngày 1/7/2025 và 63 tỉnh, thành cũ. Tên đọc như viết; ghi chú cho biết tỉnh cũ nay thuộc đâu.
+# viết|cách đọc|ghi chú
+Hà Nội|Hà Nội|tỉnh, thành phố mới từ 1/7/2025, giữ nguyên
+Huế|Huế|tỉnh, thành phố mới từ 1/7/2025, gồm Huế cũ và Thừa Thiên Huế
+Thừa Thiên Huế|Thừa Thiên Huế|tỉnh cũ, từ 1/7/2025 thuộc Huế
+Lai Châu|Lai Châu|tỉnh, thành phố mới từ 1/7/2025, giữ nguyên
+Điện Biên|Điện Biên|tỉnh, thành phố mới từ 1/7/2025, giữ nguyên
+Sơn La|Sơn La|tỉnh, thành phố mới từ 1/7/2025, giữ nguyên
+Lạng Sơn|Lạng Sơn|tỉnh, thành phố mới từ 1/7/2025, giữ nguyên
+Quảng Ninh|Quảng Ninh|tỉnh, thành phố mới từ 1/7/2025, giữ nguyên
+Thanh Hóa|Thanh Hóa|tỉnh, thành phố mới từ 1/7/2025, giữ nguyên
+Nghệ An|Nghệ An|tỉnh, thành phố mới từ 1/7/2025, giữ nguyên
+Hà Tĩnh|Hà Tĩnh|tỉnh, thành phố mới từ 1/7/2025, giữ nguyên
+Cao Bằng|Cao Bằng|tỉnh, thành phố mới từ 1/7/2025, giữ nguyên
+Tuyên Quang|Tuyên Quang|tỉnh, thành phố mới từ 1/7/2025, gồm Tuyên Quang cũ và Hà Giang
+Hà Giang|Hà Giang|tỉnh cũ, từ 1/7/2025 thuộc Tuyên Quang
+Lào Cai|Lào Cai|tỉnh, thành phố mới từ 1/7/2025, gồm Lào Cai cũ và Yên Bái
+Yên Bái|Yên Bái|tỉnh cũ, từ 1/7/2025 thuộc Lào Cai
+Thái Nguyên|Thái Nguyên|tỉnh, thành phố mới từ 1/7/2025, gồm Thái Nguyên cũ và Bắc Kạn
+Bắc Kạn|Bắc Kạn|tỉnh cũ, từ 1/7/2025 thuộc Thái Nguyên
+Phú Thọ|Phú Thọ|tỉnh, thành phố mới từ 1/7/2025, gồm Phú Thọ cũ và Vĩnh Phúc, Hòa Bình
+Vĩnh Phúc|Vĩnh Phúc|tỉnh cũ, từ 1/7/2025 thuộc Phú Thọ
+Hòa Bình|Hòa Bình|tỉnh cũ, từ 1/7/2025 thuộc Phú Thọ
+Bắc Ninh|Bắc Ninh|tỉnh, thành phố mới từ 1/7/2025, gồm Bắc Ninh cũ và Bắc Giang
+Bắc Giang|Bắc Giang|tỉnh cũ, từ 1/7/2025 thuộc Bắc Ninh
+Hưng Yên|Hưng Yên|tỉnh, thành phố mới từ 1/7/2025, gồm Hưng Yên cũ và Thái Bình
+Thái Bình|Thái Bình|tỉnh cũ, từ 1/7/2025 thuộc Hưng Yên
+Hải Phòng|Hải Phòng|tỉnh, thành phố mới từ 1/7/2025, gồm Hải Phòng cũ và Hải Dương
+Hải Dương|Hải Dương|tỉnh cũ, từ 1/7/2025 thuộc Hải Phòng
+Ninh Bình|Ninh Bình|tỉnh, thành phố mới từ 1/7/2025, gồm Ninh Bình cũ và Hà Nam, Nam Định
+Hà Nam|Hà Nam|tỉnh cũ, từ 1/7/2025 thuộc Ninh Bình
+Nam Định|Nam Định|tỉnh cũ, từ 1/7/2025 thuộc Ninh Bình
+Quảng Trị|Quảng Trị|tỉnh, thành phố mới từ 1/7/2025, gồm Quảng Trị cũ và Quảng Bình
+Quảng Bình|Quảng Bình|tỉnh cũ, từ 1/7/2025 thuộc Quảng Trị
+Đà Nẵng|Đà Nẵng|tỉnh, thành phố mới từ 1/7/2025, gồm Đà Nẵng cũ và Quảng Nam
+Quảng Nam|Quảng Nam|tỉnh cũ, từ 1/7/2025 thuộc Đà Nẵng
+Quảng Ngãi|Quảng Ngãi|tỉnh, thành phố mới từ 1/7/2025, gồm Quảng Ngãi cũ và Kon Tum
+Kon Tum|Kon Tum|tỉnh cũ, từ 1/7/2025 thuộc Quảng Ngãi
+Gia Lai|Gia Lai|tỉnh, thành phố mới từ 1/7/2025, gồm Gia Lai cũ và Bình Định
+Bình Định|Bình Định|tỉnh cũ, từ 1/7/2025 thuộc Gia Lai
+Khánh Hòa|Khánh Hòa|tỉnh, thành phố mới từ 1/7/2025, gồm Khánh Hòa cũ và Ninh Thuận
+Ninh Thuận|Ninh Thuận|tỉnh cũ, từ 1/7/2025 thuộc Khánh Hòa
+Lâm Đồng|Lâm Đồng|tỉnh, thành phố mới từ 1/7/2025, gồm Lâm Đồng cũ và Đắk Nông, Bình Thuận
+Đắk Nông|Đắk Nông|tỉnh cũ, từ 1/7/2025 thuộc Lâm Đồng
+Bình Thuận|Bình Thuận|tỉnh cũ, từ 1/7/2025 thuộc Lâm Đồng
+Đắk Lắk|Đắk Lắk|tỉnh, thành phố mới từ 1/7/2025, gồm Đắk Lắk cũ và Phú Yên
+Phú Yên|Phú Yên|tỉnh cũ, từ 1/7/2025 thuộc Đắk Lắk
+Thành phố Hồ Chí Minh|Thành phố Hồ Chí Minh|tỉnh, thành phố mới từ 1/7/2025, gồm Thành phố Hồ Chí Minh cũ và Bình Dương, Bà Rịa - Vũng Tàu
+Bình Dương|Bình Dương|tỉnh cũ, từ 1/7/2025 thuộc Thành phố Hồ Chí Minh
+Bà Rịa - Vũng Tàu|Bà Rịa - Vũng Tàu|tỉnh cũ, từ 1/7/2025 thuộc Thành phố Hồ Chí Minh
+Đồng Nai|Đồng Nai|tỉnh, thành phố mới từ 1/7/2025, gồm Đồng Nai cũ và Bình Phước
+Bình Phước|Bình Phước|tỉnh cũ, từ 1/7/2025 thuộc Đồng Nai
+Tây Ninh|Tây Ninh|tỉnh, thành phố mới từ 1/7/2025, gồm Tây Ninh cũ và Long An
+Long An|Long An|tỉnh cũ, từ 1/7/2025 thuộc Tây Ninh
+Cần Thơ|Cần Thơ|tỉnh, thành phố mới từ 1/7/2025, gồm Cần Thơ cũ và Sóc Trăng, Hậu Giang
+Sóc Trăng|Sóc Trăng|tỉnh cũ, từ 1/7/2025 thuộc Cần Thơ
+Hậu Giang|Hậu Giang|tỉnh cũ, từ 1/7/2025 thuộc Cần Thơ
+Vĩnh Long|Vĩnh Long|tỉnh, thành phố mới từ 1/7/2025, gồm Vĩnh Long cũ và Bến Tre, Trà Vinh
+Bến Tre|Bến Tre|tỉnh cũ, từ 1/7/2025 thuộc Vĩnh Long
+Trà Vinh|Trà Vinh|tỉnh cũ, từ 1/7/2025 thuộc Vĩnh Long
+Đồng Tháp|Đồng Tháp|tỉnh, thành phố mới từ 1/7/2025, gồm Đồng Tháp cũ và Tiền Giang
+Tiền Giang|Tiền Giang|tỉnh cũ, từ 1/7/2025 thuộc Đồng Tháp
+Cà Mau|Cà Mau|tỉnh, thành phố mới từ 1/7/2025, gồm Cà Mau cũ và Bạc Liêu
+Bạc Liêu|Bạc Liêu|tỉnh cũ, từ 1/7/2025 thuộc Cà Mau
+An Giang|An Giang|tỉnh, thành phố mới từ 1/7/2025, gồm An Giang cũ và Kiên Giang
+Kiên Giang|Kiên Giang|tỉnh cũ, từ 1/7/2025 thuộc An Giang
+Sài Gòn|Sài Gòn|tên cũ của Thành phố Hồ Chí Minh
+Vũng Tàu|Vũng Tàu|thuộc Thành phố Hồ Chí Minh từ 1/7/2025
+Phú Quốc|Phú Quốc|đặc khu thuộc An Giang từ 1/7/2025
+Côn Đảo|Côn Đảo|đặc khu thuộc Thành phố Hồ Chí Minh từ 1/7/2025
+Hoàng Sa|Hoàng Sa|đặc khu thuộc Đà Nẵng
+Trường Sa|Trường Sa|đặc khu thuộc Khánh Hòa

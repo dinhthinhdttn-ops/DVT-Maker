@@ -1,0 +1,84 @@
+name: build-windows
+# Builds the Windows installer, tests the built app and the installed app, publishes a pre-release.
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish a pre-release with the installer"
+        type: boolean
+        default: true
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PYTHONIOENCODING: utf-8
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Python packages
+        run: pip install -r requirements-app.txt pyinstaller==6.22.3 fonttools pytest
+      - name: Fonts, ffmpeg, standalone Python
+        run: python ci/fetch_assets.py
+      - name: Version
+        run: echo "VER=$(python -c "import sys;sys.path.insert(0,'app');import dvt;print(dvt.__version__)")" >> $GITHUB_ENV
+      - name: Unit and UI tests on Windows
+        run: |
+          export PATH="$PWD/ffmpeg:$PATH"
+          QT_QPA_PLATFORM=offscreen python -m pytest -q tests
+      - name: Icon
+        run: python installer/make_icon.py
+      - name: PyInstaller
+        run: |
+          pyinstaller installer/dvt.spec --noconfirm --distpath dist --workpath build
+          cp -r python "dist/DVT Maker/python"
+          cp -r ffmpeg "dist/DVT Maker/ffmpeg"
+          du -sh "dist/DVT Maker"
+      - name: Selftest of the built app
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\DVT Maker\DVT Maker.exe" -ArgumentList "--selftest", "$PWD\selftest_built" -Wait -PassThru
+          Get-Content selftest_built\selftest.json
+          if ($p.ExitCode -ne 0) { throw "selftest failed: $($p.ExitCode)" }
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc "/DAppVersion=$env:VER" "/DSrc=$PWD\dist\DVT Maker" installer\dvt.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+          Get-ChildItem dist\*.exe | Format-Table Name, Length
+      - name: Install silently and selftest the installed app
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist\DVT-Maker-Setup-*.exe)[0].FullName
+          $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/DIR=C:\dvt_installed" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "install failed: $($p.ExitCode)" }
+          $p = Start-Process -FilePath "C:\dvt_installed\DVT Maker.exe" -ArgumentList "--selftest", "$PWD\selftest_installed" -Wait -PassThru
+          Get-Content selftest_installed\selftest.json
+          if ($p.ExitCode -ne 0) { throw "installed selftest failed: $($p.ExitCode)" }
+          $u = "C:\dvt_installed\unins000.exe"
+          if (Test-Path $u) { Start-Process -FilePath $u -ArgumentList "/VERYSILENT" -Wait }
+      - name: Pre-release
+        if: inputs.release
+        run: |
+          tag="v${VER}-test.${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" dist/DVT-Maker-Setup-*.exe --prerelease --title "DVT Maker ${VER} (bản dùng thử ${GITHUB_RUN_NUMBER})" \
+            --notes "Bản cài Windows để dùng thử. Mô hình AI tải sau trong tool (Cài đặt → Mô hình)."
+      - name: Publish selftest output
+        if: always()
+        run: |
+          mkdir -p out
+          cp -r selftest_built out/ 2>/dev/null || true
+          cp -r selftest_installed out/ 2>/dev/null || true
+          ls -la dist > out/dist.txt 2>/dev/null || true
+          bash ci/publish_results.sh build-windows out

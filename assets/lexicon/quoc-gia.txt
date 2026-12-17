@@ -1,0 +1,215 @@
+# Tên nước ngoài viết chữ La-tinh trong bài -> tên tiếng Việt khi đọc. Trong lời đọc nên viết sẵn tên tiếng Việt.
+# viết|cách đọc|ghi chú
+Afghanistan|Áp-ga-ni-xtan|thủ đô Ca-bun
+Albania|An-ba-ni|thủ đô Ti-ra-na
+Algeria|An-giê-ri|thủ đô An-giê
+Andorra|An-đô-ra|thủ đô An-đô-ra la Ve-a
+Angola|Ăng-gô-la|thủ đô Lu-an-đa
+Antigua and Barbuda|An-ti-goa và Bác-bu-đa|thủ đô Xanh Giôn
+Argentina|Ác-hen-ti-na|thủ đô Bu-ê-nốt Ai-rét
+Armenia|Ác-mê-ni-a|thủ đô Ê-rê-van
+Australia|Úc|thủ đô Can-bê-ra
+Austria|Áo|thủ đô Viên
+Azerbaijan|A-déc-bai-gian|thủ đô Ba-cu
+Bahamas|Ba-ha-mát|thủ đô Na-xau
+Bahrain|Ba-ranh|thủ đô Ma-na-ma
+Bangladesh|Băng-la-đét|thủ đô Đắc-ca
+Barbados|Bác-ba-đốt|thủ đô Brít-giơ-tao
+Belarus|Bê-la-rút|thủ đô Min-xcơ
+Belgium|Bỉ|thủ đô Brúc-xen
+Belize|Bê-li-xê|thủ đô Ben-mô-pan
+Benin|Bê-nanh|thủ đô Poóc-tô Nô-vô
+Bhutan|Bu-tan|thủ đô Thim-phu
+Bolivia|Bô-li-vi-a|thủ đô Xu-crê
+Bosnia and Herzegovina|Bô-xni-a Héc-dê-gô-vi-na|thủ đô Xa-ra-ê-vô
+Botswana|Bốt-xoa-na|thủ đô Ga-bô-rô-nê
+Brazil|Bra-xin|thủ đô Bra-xi-li-a
+Brunei|Bru-nây|thủ đô Ban-đa Xê-ri Bê-ga-oan
+Bulgaria|Bun-ga-ri|thủ đô Xô-phi-a
+Burkina Faso|Buốc-ki-na Pha-xô|thủ đô Oa-ga-đu-gu
+Burundi|Bu-run-đi|thủ đô Ghi-tê-ga
+Cambodia|Cam-pu-chia|thủ đô Phnôm Pênh
+Cameroon|Ca-mơ-run|thủ đô Y-a-un-đê
+Canada|Ca-na-đa|thủ đô Ốt-ta-oa
+Cape Verde|Cáp-ve|thủ đô Prai-a
+Central African Republic|Cộng hòa Trung Phi|thủ đô Ban-gui
+Chad|Sát|thủ đô N'Gia-mê-na
+Chile|Chi-lê|thủ đô Xan-ti-a-gô
+China|Trung Quốc|thủ đô Bắc Kinh
+Colombia|Cô-lôm-bi-a|thủ đô Bô-gô-ta
+Comoros|Cô-mo|thủ đô Mô-rô-ni
+Congo|Công-gô|thủ đô Bra-da-vin
+Democratic Republic of the Congo|Cộng hòa Dân chủ Công-gô|thủ đô Kin-sa-xa
+Costa Rica|Cốt-xta Ri-ca|thủ đô Xan Hô-xê
+Croatia|Crô-a-ti-a|thủ đô Da-grép
+Cuba|Cu-ba|thủ đô La Ha-ba-na
+Cyprus|Síp|thủ đô Ni-cô-xi-a
+Czech Republic|Séc|thủ đô Pra-ha
+Czechia|Séc|thủ đô Pra-ha
+Denmark|Đan Mạch|thủ đô Cô-pen-ha-ghen
+Djibouti|Gi-bu-ti|thủ đô Gi-bu-ti
+Dominica|Đô-mi-ni-ca|thủ đô Rô-dô
+Dominican Republic|Cộng hòa Đô-mi-ni-ca|thủ đô Xan-tô Đô-min-gô
+East Timor|Đông Ti-mo|thủ đô Đi-li
+Timor-Leste|Đông Ti-mo|thủ đô Đi-li
+Ecuador|Ê-cu-a-đo|thủ đô Ki-tô
+Egypt|Ai Cập|thủ đô Cai-rô
+El Salvador|En Xan-va-đo|thủ đô Xan Xan-va-đo
+Equatorial Guinea|Ghi-nê Xích Đạo|thủ đô Ma-la-bô
+Eritrea|Ê-ri-tơ-rê-a|thủ đô Át-ma-ra
+Estonia|E-xtô-ni-a|thủ đô Ta-lin
+Eswatini|E-xoa-ti-ni|thủ đô Mơ-ba-ba-nê
+Ethiopia|Ê-ti-ô-pi-a|thủ đô A-đi A-ba-ba
+Fiji|Phi-gi|thủ đô Xu-va
+Finland|Phần Lan|thủ đô Hen-xin-ki
+France|Pháp|thủ đô Pa-ri
+Gabon|Ga-bông|thủ đô Li-brơ-vin
+Gambia|Găm-bi-a|thủ đô Ban-giun
+Georgia|Gru-di-a|thủ đô Tơ-bi-li-xi
+Germany|Đức|thủ đô Béc-lin
+Ghana|Ga-na|thủ đô Ác-ra
+Greece|Hy Lạp|thủ đô A-ten
+Grenada|Grê-na-đa|thủ đô Xanh Gioóc-giơ
+Guatemala|Goa-tê-ma-la|thủ đô Goa-tê-ma-la
+Guinea|Ghi-nê|thủ đô Cô-na-cri
+Guinea-Bissau|Ghi-nê Bít-xao|thủ đô Bít-xao
+Guyana|Guy-a-na|thủ đô Gioóc-giơ-tao
+Haiti|Ha-i-ti|thủ đô Poóc-tô Pranh
+Honduras|Hôn-đu-rát|thủ đô Tê-gu-xi-gan-pa
+Hungary|Hung-ga-ri|thủ đô Bu-đa-pét
+Iceland|Ai-xơ-len|thủ đô Rây-ki-a-vích
+India|Ấn Độ|thủ đô Niu Đê-li
+Indonesia|In-đô-nê-xi-a|thủ đô Gia-các-ta
+Iran|I-ran|thủ đô Tê-hê-ran
+Iraq|I-rắc|thủ đô Bát-đa
+Ireland|Ai-len|thủ đô Đu-blin
+Israel|I-xra-en|thủ đô Giê-ru-xa-lem
+Italy|I-ta-li-a|thủ đô Rô-ma
+Ivory Coast|Bờ Biển Ngà|thủ đô Ya-mu-xu-crô
+Jamaica|Gia-mai-ca|thủ đô Kinh-xtơn
+Japan|Nhật Bản|thủ đô Tô-ky-ô
+Jordan|Gioóc-đa-ni|thủ đô Am-man
+Kazakhstan|Ca-dắc-xtan|thủ đô A-xta-na
+Kenya|Kê-ni-a|thủ đô Nai-rô-bi
+Kiribati|Ki-ri-ba-ti|thủ đô Ta-ra-oa
+North Korea|Triều Tiên|thủ đô Bình Nhưỡng
+South Korea|Hàn Quốc|thủ đô Xơ-un
+Korea|Hàn Quốc|thủ đô Xơ-un
+Kosovo|Cô-xô-vô|thủ đô Pri-xti-na
+Kuwait|Cô-oét|thủ đô Cô-oét
+Kyrgyzstan|Cư-rơ-gư-xtan|thủ đô Bi-sơ-kếch
+Laos|Lào|thủ đô Viêng Chăn
+Latvia|Lát-vi-a|thủ đô Ri-ga
+Lebanon|Li-băng|thủ đô Bây-rút
+Lesotho|Lê-xô-thô|thủ đô Ma-xê-ru
+Liberia|Li-bê-ri-a|thủ đô Môn-rô-vi-a
+Libya|Li-bi|thủ đô Tri-pô-li
+Liechtenstein|Lích-ten-xtanh|thủ đô Va-đu-xơ
+Lithuania|Lít-va|thủ đô Vin-ni-út
+Luxembourg|Lúc-xăm-bua|thủ đô Lúc-xăm-bua
+Madagascar|Ma-đa-ga-xca|thủ đô An-ta-na-na-ri-vô
+Malawi|Ma-la-uy|thủ đô Li-lông-quê
+Malaysia|Ma-lai-xi-a|thủ đô Cu-a-la Lăm-pơ
+Maldives|Man-đi-vơ|thủ đô Ma-lê
+Mali|Ma-li|thủ đô Ba-ma-cô
+Malta|Man-ta|thủ đô Va-lét-ta
+Marshall Islands|Quần đảo Mác-san|thủ đô Ma-giu-rô
+Mauritania|Mô-ri-ta-ni|thủ đô Nu-ác-sốt
+Mauritius|Mô-ri-xơ|thủ đô Poóc Lu-i
+Mexico|Mê-hi-cô|thủ đô Mê-hi-cô
+Micronesia|Mi-crô-nê-xi-a|thủ đô Pa-li-kia
+Moldova|Môn-đô-va|thủ đô Ki-si-nhốp
+Monaco|Mô-na-cô|thủ đô Mô-na-cô
+Mongolia|Mông Cổ|thủ đô U-lan Ba-to
+Montenegro|Môn-tê-nê-grô|thủ đô Pốt-gô-ri-xa
+Morocco|Ma-rốc|thủ đô Ra-bát
+Mozambique|Mô-dăm-bích|thủ đô Ma-pu-tô
+Myanmar|Mi-an-ma|thủ đô Nay Pyi Taw
+Namibia|Na-mi-bi-a|thủ đô Uyn-húc
+Nauru|Nau-ru|thủ đô Ya-ren
+Nepal|Nê-pan|thủ đô Cát-man-đu
+Netherlands|Hà Lan|thủ đô Am-xtéc-đam
+New Zealand|Niu Di-lân|thủ đô Oe-linh-tơn
+Nicaragua|Ni-ca-ra-goa|thủ đô Ma-na-goa
+Niger|Ni-giê|thủ đô Ni-a-mây
+Nigeria|Ni-giê-ri-a|thủ đô A-bu-gia
+North Macedonia|Bắc Ma-xê-đô-ni-a|thủ đô Xcốp-giê
+Norway|Na Uy|thủ đô Ốt-xlô
+Oman|Ô-man|thủ đô Mát-cát
+Pakistan|Pa-ki-xtan|thủ đô I-xla-ma-bát
+Palau|Pa-lau|thủ đô Ngơ-run-mút
+Palestine|Pa-le-xtin|thủ đô Ra-ma-la
+Panama|Pa-na-ma|thủ đô Pa-na-ma
+Papua New Guinea|Pa-pua Niu Ghi-nê|thủ đô Poóc Mo-xbi
+Paraguay|Pa-ra-goay|thủ đô A-xun-xi-ôn
+Peru|Pê-ru|thủ đô Li-ma
+Philippines|Phi-líp-pin|thủ đô Ma-ni-la
+Poland|Ba Lan|thủ đô Vác-xa-va
+Portugal|Bồ Đào Nha|thủ đô Li-xbon
+Qatar|Ca-ta|thủ đô Đô-ha
+Romania|Ru-ma-ni|thủ đô Bu-ca-rét
+Russia|Nga|thủ đô Mát-xcơ-va
+Rwanda|Ru-an-đa|thủ đô Ki-ga-li
+Saint Kitts and Nevis|Xanh Kít và Nê-vít|thủ đô Ba-xơ-te
+Saint Lucia|Xanh Lu-xi-a|thủ đô Cát-xtơ-ri
+Saint Vincent and the Grenadines|Xanh Vin-xen và Grê-na-din|thủ đô Kinh-xtao
+Samoa|Xa-moa|thủ đô A-pi-a
+San Marino|Xan Ma-ri-nô|thủ đô Xan Ma-ri-nô
+Sao Tome and Principe|Xao Tô-mê và Prin-xi-pê|thủ đô Xao Tô-mê
+Saudi Arabia|Ả Rập Xê-út|thủ đô Ri-át
+Senegal|Xê-nê-gan|thủ đô Đa-ca
+Serbia|Xéc-bi-a|thủ đô Bê-ô-grát
+Seychelles|Xây-sen|thủ đô Vích-to-ri-a
+Sierra Leone|Xi-ê-ra Lê-ôn|thủ đô Phri-tao
+Singapore|Xin-ga-po|thủ đô Xin-ga-po
+Slovakia|Xlô-va-ki-a|thủ đô Bra-ti-xla-va
+Slovenia|Xlô-ven-ni-a|thủ đô Li-u-bli-a-na
+Solomon Islands|Quần đảo Xô-lô-môn|thủ đô Hô-ni-a-ra
+Somalia|Xô-ma-li|thủ đô Mô-ga-đi-su
+South Africa|Nam Phi|thủ đô Prê-tô-ri-a
+South Sudan|Nam Xu-đăng|thủ đô Giu-ba
+Spain|Tây Ban Nha|thủ đô Ma-đrít
+Sri Lanka|Xri Lan-ca|thủ đô Cô-lôm-bô
+Sudan|Xu-đăng|thủ đô Khác-tum
+Suriname|Xu-ri-nam|thủ đô Pa-ra-ma-ri-bô
+Sweden|Thụy Điển|thủ đô Xtốc-khôm
+Switzerland|Thụy Sĩ|thủ đô Béc-nơ
+Syria|Xy-ri|thủ đô Đa-mát
+Taiwan|Đài Loan|thủ đô Đài Bắc
+Tajikistan|Ta-gi-ki-xtan|thủ đô Đu-san-bê
+Tanzania|Tan-da-ni-a|thủ đô Đô-đô-ma
+Thailand|Thái Lan|thủ đô Băng Cốc
+Togo|Tô-gô|thủ đô Lô-mê
+Tonga|Tông-ga|thủ đô Nu-cu-a-lô-pha
+Trinidad and Tobago|Tri-ni-đát và Tô-ba-gô|thủ đô Poóc ốp Xpên
+Tunisia|Tuy-ni-di|thủ đô Tuy-nít
+Turkey|Thổ Nhĩ Kỳ|thủ đô An-ca-ra
+Turkiye|Thổ Nhĩ Kỳ|thủ đô An-ca-ra
+Turkmenistan|Tuốc-mê-ni-xtan|thủ đô A-sơ-kha-bát
+Tuvalu|Tu-va-lu|thủ đô Phu-na-phu-ti
+Uganda|U-gan-đa|thủ đô Cam-pa-la
+Ukraine|U-crai-na|thủ đô Ki-ép
+United Arab Emirates|Các Tiểu vương quốc Ả Rập Thống nhất|thủ đô A-bu Đa-bi
+UAE|U-ê-a-ê|thủ đô A-bu Đa-bi
+United Kingdom|Anh|thủ đô Luân Đôn
+UK|Anh|thủ đô Luân Đôn
+England|Anh|thủ đô Luân Đôn
+United States|Hoa Kỳ|thủ đô Oa-sinh-tơn
+USA|Mỹ|thủ đô Oa-sinh-tơn
+US|Mỹ|thủ đô Oa-sinh-tơn
+America|Mỹ|thủ đô Oa-sinh-tơn
+Uruguay|U-ru-goay|thủ đô Môn-tê-vi-đê-ô
+Uzbekistan|U-dơ-bê-ki-xtan|thủ đô Ta-sơ-ken
+Vanuatu|Va-nu-a-tu|thủ đô Poóc Vi-la
+Vatican|Va-ti-căng|thủ đô Va-ti-căng
+Venezuela|Vê-nê-xu-ê-la|thủ đô Ca-ra-cát
+Vietnam|Việt Nam|thủ đô Hà Nội
+Viet Nam|Việt Nam|thủ đô Hà Nội
+Yemen|Y-ê-men|thủ đô Xa-na
+Zambia|Dăm-bi-a|thủ đô Lu-xa-ca
+Zimbabwe|Dim-ba-bu-ê|thủ đô Ha-ra-rê
+Hong Kong|Hồng Công|thủ đô Hồng Công
+Macau|Ma Cao|thủ đô Ma Cao
+Scotland|Xcốt-len|thủ đô Ê-đin-bơ-rơ
+Wales|Xứ Wales|thủ đô Ca-đíp
+Greenland|Grơn-len|thủ đô Núc

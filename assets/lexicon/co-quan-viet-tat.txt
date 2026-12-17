@@ -1,0 +1,265 @@
+# Cơ quan, chức danh, từ viết tắt trong tin tức và pháp luật Việt Nam
+# viết|cách đọc|ghi chú
+TAND|tòa án nhân dân
+TANDTC|tòa án nhân dân tối cao
+TANDCC|tòa án nhân dân cấp cao
+VKSND|viện kiểm sát nhân dân
+VKSNDTC|viện kiểm sát nhân dân tối cao
+VKS|viện kiểm sát
+CQCSĐT|cơ quan cảnh sát điều tra
+CQĐT|cơ quan điều tra
+CSĐT|cảnh sát điều tra
+C01|xê không một
+C02|xê không hai
+C03|xê không ba
+C04|xê không bốn
+C05|xê không năm
+C06|xê không sáu
+PC01|pê xê không một
+PC02|pê xê không hai
+PC03|pê xê không ba
+PC04|pê xê không bốn
+PC05|pê xê không năm
+PC06|pê xê không sáu
+PC07|pê xê không bảy
+PC08|pê xê không tám
+PC09|pê xê không chín
+PA05|pê a không năm
+A05|a không năm
+CA|công an
+CATP|công an thành phố
+CAND|công an nhân dân
+BCA|Bộ Công an
+BQP|Bộ Quốc phòng
+QĐND|quân đội nhân dân
+UBND|ủy ban nhân dân
+HĐND|hội đồng nhân dân
+HĐXX|hội đồng xét xử
+TTHC|thủ tục hành chính
+THA|thi hành án
+THADS|thi hành án dân sự
+BLHS|Bộ luật Hình sự
+BLDS|Bộ luật Dân sự
+BLTTHS|Bộ luật Tố tụng hình sự
+BLTTDS|Bộ luật Tố tụng dân sự
+BLLĐ|Bộ luật Lao động
+NĐ-CP|nghị định của Chính phủ
+NĐ|nghị định
+NQ|nghị quyết
+NQ-CP|nghị quyết của Chính phủ
+TT|thông tư
+QĐ|quyết định
+QĐ-TTg|quyết định của Thủ tướng
+TTg|Thủ tướng
+CV|công văn
+KL|kết luận
+BB|biên bản
+ĐBQH|đại biểu Quốc hội
+QH|Quốc hội
+UBTVQH|Ủy ban Thường vụ Quốc hội
+TƯ|trung ương
+TW|trung ương
+BCH|ban chấp hành
+BCHTW|Ban Chấp hành Trung ương
+BCT|Bộ Chính trị|cũng có thể là Bộ Công Thương, AI viết đủ chữ theo nghĩa
+ĐCSVN|Đảng Cộng sản Việt Nam
+MTTQ|Mặt trận Tổ quốc
+MTTQVN|Mặt trận Tổ quốc Việt Nam
+UBKT|ủy ban kiểm tra
+UBKTTW|Ủy ban Kiểm tra Trung ương
+TTCP|Thanh tra Chính phủ
+KTNN|Kiểm toán Nhà nước
+NHNN|Ngân hàng Nhà nước
+UBCKNN|Ủy ban Chứng khoán Nhà nước
+BHXH|bảo hiểm xã hội
+BHYT|bảo hiểm y tế
+BHTN|bảo hiểm thất nghiệp
+CSGT|cảnh sát giao thông
+CSHS|cảnh sát hình sự
+CSKT|cảnh sát kinh tế
+CSCĐ|cảnh sát cơ động
+PCCC|phòng cháy chữa cháy
+PCCC&CNCH|phòng cháy chữa cháy và cứu nạn cứu hộ
+CNCH|cứu nạn cứu hộ
+GTVT|giao thông vận tải
+BGTVT|Bộ Giao thông Vận tải
+BYT|Bộ Y tế
+BGDĐT|Bộ Giáo dục và Đào tạo
+GD&ĐT|giáo dục và đào tạo
+GDĐT|giáo dục đào tạo
+BNG|Bộ Ngoại giao
+BTP|Bộ Tư pháp
+BNV|Bộ Nội vụ
+BKHĐT|Bộ Kế hoạch và Đầu tư
+KH&ĐT|kế hoạch và đầu tư
+KH&CN|khoa học và công nghệ
+KHCN|khoa học công nghệ
+TN&MT|tài nguyên và môi trường
+TNMT|tài nguyên môi trường
+NN&PTNT|nông nghiệp và phát triển nông thôn
+NN&MT|nông nghiệp và môi trường
+LĐ-TB&XH|lao động, thương binh và xã hội
+LĐTBXH|lao động thương binh xã hội
+VH-TT&DL|văn hóa, thể thao và du lịch
+TT&TT|thông tin và truyền thông
+TTTT|thông tin truyền thông
+XD|xây dựng
+TC|tài chính
+NH|ngân hàng
+TMCP|thương mại cổ phần
+NHTM|ngân hàng thương mại
+TCTD|tổ chức tín dụng
+TNHH|trách nhiệm hữu hạn
+MTV|một thành viên
+CTCP|công ty cổ phần
+Cty|công ty
+HTX|hợp tác xã
+DN|doanh nghiệp
+DNNN|doanh nghiệp nhà nước
+DNNVV|doanh nghiệp nhỏ và vừa
+KCN|khu công nghiệp
+KKT|khu kinh tế
+BĐS|bất động sản
+GPMB|giải phóng mặt bằng
+QSDĐ|quyền sử dụng đất
+GCNQSDĐ|giấy chứng nhận quyền sử dụng đất
+CMND|chứng minh nhân dân
+CCCD|căn cước công dân
+VNeID|vê-en-ây-ai-đi
+QL|quốc lộ
+ĐT|đường tỉnh
+TL|tỉnh lộ
+THPT|trung học phổ thông
+THCS|trung học cơ sở
+TH|tiểu học
+ĐH|đại học
+CĐ|cao đẳng
+ĐHQG|Đại học Quốc gia
+GS|giáo sư
+PGS|phó giáo sư
+GS.TS|giáo sư tiến sĩ
+PGS.TS|phó giáo sư tiến sĩ
+TS|tiến sĩ
+ThS|thạc sĩ
+CN|cử nhân
+BS|bác sĩ
+BSCKII|bác sĩ chuyên khoa hai
+BSCKI|bác sĩ chuyên khoa một
+KS|kỹ sư
+LS|luật sư
+NSND|nghệ sĩ nhân dân
+NSƯT|nghệ sĩ ưu tú
+NXB|nhà xuất bản
+PV|phóng viên
+BTV|biên tập viên
+TTXVN|Thông tấn xã Việt Nam
+VTV|vê-tê-vê
+VOV|vê-ô-vê
+HTV|hát-tê-vê
+VTC|vê-tê-xê
+VNPT|vê-en-pê-tê
+EVN|e-vê-en
+PVN|pê-vê-en
+TKV|tê-ca-vê
+SCIC|ét-xê-i-xê
+HoSE|hô-xê
+HOSE|hô-xê
+HNX|hát-en-ích
+UPCoM|úp-com
+VN-Index|vê-en in-đếch
+VNIndex|vê-en in-đếch
+VN30|vê-en ba mươi
+HNX-Index|hát-en-ích in-đếch
+VSDC|vê-ét-đê-xê
+TP|thành phố
+TP.HCM|thành phố Hồ Chí Minh
+TPHCM|thành phố Hồ Chí Minh
+TP HCM|thành phố Hồ Chí Minh
+Tp.HCM|thành phố Hồ Chí Minh
+HCM|Hồ Chí Minh
+SG|Sài Gòn
+HN|Hà Nội
+ĐN|Đà Nẵng
+HP|Hải Phòng|chỉ khi là địa danh; đứng sau số là mã lực
+CT|Cần Thơ|chỉ khi là địa danh
+BR-VT|Bà Rịa - Vũng Tàu
+ĐBSCL|đồng bằng sông Cửu Long
+ĐBSH|đồng bằng sông Hồng
+ĐNB|Đông Nam Bộ
+TN|Tây Nguyên|chỉ khi là vùng; có thể là thanh niên
+Q.|quận
+P.|phường
+X.|xã
+H.|huyện
+TX|thị xã
+TT.|thị trấn
+SN|sinh năm
+Đ/c|đồng chí
+đ/c|địa chỉ
+ĐT:|điện thoại:
+SĐT|số điện thoại
+TK|tài khoản
+STK|số tài khoản
+CK|chuyển khoản
+GTGT|giá trị gia tăng
+TNDN|thu nhập doanh nghiệp
+TNCN|thu nhập cá nhân
+TTĐB|tiêu thụ đặc biệt
+XNK|xuất nhập khẩu
+ĐTNN|đầu tư nước ngoài
+NSNN|ngân sách nhà nước
+GDP/người|gờ-đê-pê bình quân đầu người
+LHQ|Liên Hợp Quốc
+EU|Liên minh châu Âu
+ASEAN|A-xê-an
+ATGT|an toàn giao thông
+TNGT|tai nạn giao thông
+VPHC|vi phạm hành chính
+XPVPHC|xử phạt vi phạm hành chính
+TAQS|tòa án quân sự
+VKSQS|viện kiểm sát quân sự
+TNXH|trật tự xã hội
+TTXH|trật tự xã hội
+ANTT|an ninh trật tự
+ANQG|an ninh quốc gia
+ANM|an ninh mạng
+A05|a không năm
+CNC|công nghệ cao
+PCTP|phòng chống tội phạm
+PCMT|phòng chống ma túy
+PCTN|phòng chống tham nhũng
+TNTP|tham nhũng, tiêu cực
+BCĐ|ban chỉ đạo
+BQL|ban quản lý
+BQLDA|ban quản lý dự án
+ĐTXD|đầu tư xây dựng
+ĐTM|đánh giá tác động môi trường
+PPP|đối tác công tư
+BOT|bê-ô-tê
+BT|bê-tê
+EPC|ê-pê-xê
+FLC|ép-eo-xê
+VN|Việt Nam
+VNCH|Việt Nam Cộng hòa
+VNDCCH|Việt Nam Dân chủ Cộng hòa
+XHCN|xã hội chủ nghĩa
+CHXHCN|Cộng hòa xã hội chủ nghĩa
+CHXHCNVN|Cộng hòa xã hội chủ nghĩa Việt Nam
+CHND|Cộng hòa nhân dân
+CHDCND|Cộng hòa dân chủ nhân dân
+TQ|Trung Quốc
+HQ|Hàn Quốc
+NB|Nhật Bản
+TS.BS|tiến sĩ bác sĩ
+ThS.BS|thạc sĩ bác sĩ
+KTV|kỹ thuật viên
+CBCNV|cán bộ công nhân viên
+CBCC|cán bộ công chức
+CB|cán bộ
+NLĐ|người lao động
+NTD|người tiêu dùng
+BV|bệnh viện
+BVĐK|bệnh viện đa khoa
+TTYT|trung tâm y tế
+CDC|xê-đê-xê
+TP.|thành phố

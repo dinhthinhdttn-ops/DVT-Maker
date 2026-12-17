@@ -1,0 +1,18 @@
+name: tests
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "tests/**", "requirements-app.txt", ".github/workflows/tests.yml"]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg libegl1 libxkbcommon0 fonts-dejavu-core
+      - run: pip install -r requirements-app.txt pytest
+      - run: QT_QPA_PLATFORM=offscreen python -m pytest -q tests
