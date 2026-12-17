@@ -153,10 +153,11 @@ class ImagesPage(Page):
     def reload(self):
         while self.grid.count():
             it = self.grid.takeAt(0)
-            if it.widget():
-                it.widget().hide()
-                it.widget().setParent(None)
-                it.widget().deleteLater()
+            w = it.widget()
+            if w:
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
         self.cards = [SceneImage(self, i, sc) for i, sc in enumerate(self.p.scenes)]
         for c in self.cards:
             self.grid.addWidget(c)
