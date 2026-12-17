@@ -7,13 +7,13 @@ import time
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
-                               QPlainTextEdit, QSlider, QSplitter, QVBoxLayout, QWidget)
+                               QPlainTextEdit, QSizePolicy, QSlider, QSplitter, QVBoxLayout, QWidget)
 
 from ... import qa
 from ...story import styles as S
 from ..base import Page, button, info, label
 from ..common import open_path
-from ..widgets import Card, ChipGroup, field
+from ..widgets import Card, ChipGroup, field, scroll_page
 
 LEVEL = {"error": ("Lỗi", "#ff5d6c"), "warn": ("Nên xem", "#f2b84b"), "info": ("Ghi chú", "#8d8c87")}
 
@@ -52,24 +52,26 @@ class ExportPage(Page):
         self.vol.setRange(0, 100)
         row.addWidget(field("Độ to nhạc", self.vol), 2)
         c.lay.addLayout(row)
+        self.music_file = label("Nhạc có sẵn trong tool", "Muted", True)
+        c.lay.addWidget(self.music_file)
         mrow = QHBoxLayout()
-        self.music_file = label("Nhạc có sẵn trong tool", "Muted")
-        mrow.addWidget(self.music_file, 1)
         mrow.addWidget(button("Chọn tệp nhạc riêng", "", self.pick_music))
         mrow.addWidget(button("Dùng nhạc có sẵn", "", self.builtin_music))
+        mrow.addStretch(1)
         c.lay.addLayout(mrow)
-        self.sfx = QCheckBox("Tiếng động (lật giấy, máy ảnh, nhịp tim ở cảnh kịch tính)")
+        self.sfx = QCheckBox("Tiếng động (lật giấy, máy ảnh, nhịp tim)")
         c.lay.addWidget(self.sfx)
+        c.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
         lv.addWidget(c)
         self.preview = QLabel()
         self.preview.setAlignment(Qt.AlignCenter)
-        self.preview.setMinimumHeight(220)
+        self.preview.setMinimumHeight(140)
         self.preview.setStyleSheet("background: #000; border-radius: 8px; color: #8d8c87;")
         self.preview.setText("Hình đang dựng sẽ hiện ở đây")
         lv.addWidget(self.preview, 1)
         self.eta = label("", "Muted")
         lv.addWidget(self.eta)
-        split.addWidget(left)
+        split.addWidget(scroll_page(left))
 
         right = QWidget()
         rv = QVBoxLayout(right)
@@ -84,6 +86,7 @@ class ExportPage(Page):
         self.qa_list.setWordWrap(True)
         self.qa_list.itemDoubleClicked.connect(self.goto_issue)
         self.qa_list.setToolTip("Bấm đúp để tới cảnh cần sửa")
+        self.qa_list.setMinimumHeight(90)
         qc.lay.addWidget(self.qa_list, 1)
         rv.addWidget(qc, 3)
         yc = Card("Chữ đăng YouTube")
@@ -93,11 +96,13 @@ class ExportPage(Page):
         yc.lay.addLayout(yrow)
         self.yt = QPlainTextEdit()
         self.yt.setPlaceholderText("Bấm nút trên để AI viết 3 tiêu đề, mô tả và thẻ. Mục lục và nguồn tự thêm khi xuất.")
+        self.yt.setMinimumHeight(90)
         yc.lay.addWidget(self.yt, 1)
         rv.addWidget(yc, 2)
         oc = Card("Đã xuất")
         self.outs = QListWidget()
         self.outs.itemDoubleClicked.connect(lambda it: open_path(it.data(Qt.UserRole)))
+        self.outs.setMinimumHeight(80)
         oc.lay.addWidget(self.outs)
         rv.addWidget(oc, 2)
         split.addWidget(right)

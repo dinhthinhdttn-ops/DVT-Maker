@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFileDia
 
 from ...story import styles as S
 from ..base import Page, button, info, label
-from ..widgets import Card, ChipGroup, field
+from ..widgets import Card, ChipGroup, field, scroll_page
 
 
 class TopicPage(Page):
@@ -76,7 +76,7 @@ class TopicPage(Page):
         c2.lay.addWidget(self.search)
         lv.addWidget(c2)
         lv.addStretch(1)
-        split.addWidget(left)
+        split.addWidget(scroll_page(left))
 
         right = QWidget()
         rv = QVBoxLayout(right)

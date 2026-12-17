@@ -154,6 +154,8 @@ class ImagesPage(Page):
         while self.grid.count():
             it = self.grid.takeAt(0)
             if it.widget():
+                it.widget().hide()
+                it.widget().setParent(None)
                 it.widget().deleteLater()
         self.cards = [SceneImage(self, i, sc) for i, sc in enumerate(self.p.scenes)]
         for c in self.cards:

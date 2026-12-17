@@ -131,7 +131,10 @@ class LibraryPage(Page):
         while self.flow.count():
             it = self.flow.takeAt(0)
             if it and it.widget():
-                it.widget().deleteLater()
+                w = it.widget()
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
         q = self.search.text().strip().lower()
         items = [x for x in Project.list_all() if q in x["title"].lower()]
         for x in items:
