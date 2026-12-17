@@ -1,0 +1,39 @@
+{
+ "files": {
+  "ok": true,
+  "ffmpeg": "C:\\dvt_installed\\ffmpeg\\ffmpeg.exe",
+  "app_dir": "C:\\dvt_installed\\_internal",
+  "data_root": "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\dvt_maker_selftest_root",
+  "lexicon": 1782,
+  "sec": 0.2
+ },
+ "reading": {
+  "ok": true,
+  "cases": 3,
+  "sec": 0.1
+ },
+ "video": {
+  "ok": true,
+  "voice_sec": 29.3,
+  "video_sec": 38.3,
+  "draft_sec": 28.5,
+  "render_sec": 262.6,
+  "capcut": true,
+  "qa": "0 lỗi cần sửa, 1 điều nên xem lại.",
+  "draft": "draft_16x9.mp4",
+  "sec": 312.3
+ },
+ "venv": {
+  "ok": true,
+  "python": "C:\\dvt_installed\\python\\python.exe",
+  "version": "3.11.18 (main, Dec 15 2026, 20:43:22) [MSC v.1944 64 bit (AMD64)]",
+  "sec": 6.3
+ },
+ "window": {
+  "ok": true,
+  "shots": 30,
+  "font": "Inter",
+  "sec": 7.0
+ },
+ "all_ok": true
+}
