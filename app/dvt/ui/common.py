@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -118,6 +119,32 @@ def repolish(w) -> None:
     w.style().polish(w)
 
 
+_LIVE_RE = re.compile(r'"(title|display|event|angle|status)"\s*:\s*"((?:[^"\\]|\\.)*)')
+
+
+def readable_partial(t: str, tail: int = 60) -> str:
+    """Chữ JSON Gemini đang viết dở → các dòng đọc được (tên cảnh, lời hiện), để xem AI đang viết tới đâu."""
+    out = []
+    for m in _LIVE_RE.finditer(t or ""):
+        key, val = m.group(1), m.group(2)
+        val = val.replace("\\n", " ").replace('\\"', '"').replace("\\\\", "\\")
+        if key == "title":
+            out.append("")
+            out.append("■ " + val)
+        else:
+            out.append("   " + val)
+    return "\n".join(out[-tail:]).strip()
+
+
+def open_url(url: str) -> None:
+    """Mở một link http(s) trong trình duyệt mặc định (link nguồn để anh đối chiếu)."""
+    if not url or not url.lower().startswith(("http://", "https://")):
+        return
+    from PySide6.QtCore import QUrl
+    from PySide6.QtGui import QDesktopServices
+    QDesktopServices.openUrl(QUrl(url))
+
+
 def open_path(p: str) -> None:
     if not p or not os.path.exists(p):
         return
@@ -197,3 +224,38 @@ def to_wav48(src: str, dst: str, max_sec: float = 15.0) -> str:
          "-af", "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse",
          dst])
     return dst
+
+
+def show_mix_preview(parent, key: str, button_=None) -> None:
+    """Mở video xem thử của mẫu phối. Mẫu anh tự phối chưa có video thì dựng (khoảng nửa phút) rồi mở."""
+    from .. import previews
+    from ..story import styles as S
+    if not key:
+        mode = getattr(getattr(parent, "p", None), "data", {}).get("mode", "case") if hasattr(parent, "p") else "case"
+        key = "case" if mode == "case" else "economy"
+    if key not in S.MIXES:
+        return
+    path = previews.find(key)
+    if path:
+        open_path(path)
+        return
+    if button_ is not None:
+        button_.setEnabled(False)
+        button_.setText("Đang dựng…")
+
+    def done(p):
+        if button_ is not None:
+            button_.setEnabled(True)
+            button_.setText("▶ Xem thử")
+        open_path(p)
+
+    def fail(msg):
+        if button_ is not None:
+            button_.setEnabled(True)
+            button_.setText("▶ Xem thử")
+        from .base import info
+        info(parent, "Không dựng được video xem thử", msg)
+    t = Bg(lambda: previews.make(key), parent)
+    t.done.connect(done)
+    t.error.connect(fail)
+    parent._preview_job = t.start()

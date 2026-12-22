@@ -33,24 +33,33 @@ class TopicPage(Page):
         self.topic = QPlainTextEdit()
         self.topic.setFixedHeight(80)
         c.lay.addWidget(field("Chủ đề", self.topic))
-        row = QHBoxLayout()
         self.mode = ChipGroup([("case", "Vụ án"), ("analysis", "Phân tích")])
-        row.addWidget(field("Kiểu", self.mode))
+        c.lay.addWidget(field("Kiểu", self.mode))
+        row = QHBoxLayout()
         self.minutes = QSpinBox()
         self.minutes.setRange(3, 10)
         self.minutes.setSuffix(" phút")
         row.addWidget(field("Độ dài", self.minutes))
-        c.lay.addLayout(row)
-        row = QHBoxLayout()
-        self.tpl = QComboBox()
-        self.tpl.addItem("Theo kiểu video", "")
-        for k in S.MIX_ORDER:
-            self.tpl.addItem(S.MIXES[k]["label"], k)
-        row.addWidget(field("Mẫu phối cảnh", self.tpl))
         self.tone = QComboBox()
         for k in S.TONE_ORDER:
             self.tone.addItem(S.label("tone", k), k)
         row.addWidget(field("Tông màu", self.tone))
+        c.lay.addLayout(row)
+        row = QHBoxLayout()
+        self.tpl = QComboBox()
+        for cb in (self.tpl, self.tone):     # tên mẫu dài không được đẩy rộng cột trái
+            cb.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            cb.setMinimumContentsLength(10)
+        S.register_custom_mixes(state.cfg)
+        self.fill_mixes()
+        trow = QWidget()
+        th = QHBoxLayout(trow)
+        th.setContentsMargins(0, 0, 0, 0)
+        th.addWidget(self.tpl, 1)
+        self.prev_btn = button("▶ Xem thử", "", lambda: self._preview(), "Xem video mẫu của mẫu phối này")
+        th.addWidget(self.prev_btn)
+        th.addWidget(button("＋", "", self.new_mix, "Tự phối mẫu mới từ các kiểu dựng và lưu lại"))
+        row.addWidget(field("Mẫu phối cảnh", trow), 1)
         c.lay.addLayout(row)
         lv.addWidget(c)
         c2 = Card("Link, file và ghi chú", "Link bài báo: mỗi dòng một link.\nFile: Word, PDF có chữ, TXT.\n"
@@ -82,8 +91,10 @@ class TopicPage(Page):
         rv = QVBoxLayout(right)
         rv.setContentsMargins(8, 0, 0, 0)
         rv.addWidget(label("Nguồn đã đọc", "H2"))
-        self.table = QTableWidget(0, 5)
-        self.table.setHorizontalHeaderLabels(["Mã", "Báo / file", "Tiêu đề", "Dùng", "Link"])
+        self.table = QTableWidget(0, 6)
+        self.table.setHorizontalHeaderLabels(["Mã", "Báo / file", "Tiêu đề", "Ngày đăng", "Dùng", "Link"])
+        self.table.setToolTip("Bấm đúp một dòng để mở bài báo, đối chiếu với kịch bản")
+        self.table.cellDoubleClicked.connect(self._open_source)
         self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -105,6 +116,22 @@ class TopicPage(Page):
         for w in (self.title, ):
             w.editingFinished.connect(self.save)
         state.runner.finished.connect(lambda n, r: self.reload() if n == "research" else None)
+        state.runner.event.connect(self._writing)
+        state.runner.log.connect(self._log_line)
+
+    def _log_line(self, m: str):
+        """Khi đang tìm nguồn, hiện từng bài đang đọc ngay trong ô tóm tắt."""
+        if self.state.runner.name == "research" and not m.startswith("LỖI"):
+            self.summary.append(f"<span style='color:#9b9a95'>{m}</span>")
+
+    def _writing(self, kind, d):
+        if kind != "writing" or d.get("stage") != "research":
+            return
+        from ..common import readable_partial
+        import html as _h
+        txt = readable_partial(d.get("text", ""), 40)
+        self.summary.setHtml("<p style='color:#f2b84b'><b>Gemini đang tóm tắt…</b></p><pre style='white-space:pre-wrap'>"
+                             + _h.escape(txt) + " ▌</pre>")
 
     # ------------------------------------------------------------
     def reload(self):
@@ -132,13 +159,17 @@ class TopicPage(Page):
             self.table.setItem(r, 0, QTableWidgetItem(s["id"]))
             self.table.setItem(r, 1, QTableWidgetItem(s.get("outlet") or s.get("kind", "")))
             self.table.setItem(r, 2, QTableWidgetItem(s.get("title", "")))
+            self.table.setItem(r, 3, QTableWidgetItem(s.get("date", "")))
             it = QTableWidgetItem()
             it.setFlags(Qt.ItemIsUserCheckable | Qt.ItemIsEnabled)
             it.setCheckState(Qt.Checked if s.get("used", True) else Qt.Unchecked)
-            self.table.setItem(r, 3, it)
-            self.table.setItem(r, 4, QTableWidgetItem(s.get("url", "")))
+            self.table.setItem(r, 4, it)
+            self.table.setItem(r, 5, QTableWidgetItem(s.get("url", "")))
         self.table.resizeColumnsToContents()
-        self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
+        hh = self.table.horizontalHeader()
+        hh.setSectionResizeMode(2, QHeaderView.Stretch)
+        hh.setSectionResizeMode(5, QHeaderView.Interactive)
+        self.table.setColumnWidth(5, min(self.table.columnWidth(5), 170))
         self.table.blockSignals(False)
         n = sum(1 for s in src if s.get("used", True))
         self.count.setText(f"{n}/{len(src)} nguồn được dùng")
@@ -204,11 +235,65 @@ class TopicPage(Page):
             self.files.takeItem(self.files.row(it))
         self.save()
 
+    def _preview(self):
+        from ..common import show_mix_preview
+        show_mix_preview(self, self.tpl.currentData() or "", self.prev_btn)
+
+    def fill_mixes(self):
+        cur = self.tpl.currentData()
+        self.tpl.clear()
+        self.tpl.addItem("Theo kiểu video", "")
+        for k in S.MIX_ORDER:
+            m = S.MIXES[k]
+            self.tpl.addItem(("★ " if m.get("custom") else "") + m["label"] + "  ("
+                             + ", ".join(S.SCENE_STYLES[x]["label"] for x in m["styles"]) + ")", k)
+        if cur is not None:
+            self.tpl.setCurrentIndex(max(0, self.tpl.findData(cur)))
+
+    def new_mix(self):
+        from PySide6.QtWidgets import QDialog, QDialogButtonBox
+        d = QDialog(self)
+        d.setWindowTitle("Phối mẫu mới")
+        v = QVBoxLayout(d)
+        name = QLineEdit()
+        name.setPlaceholderText("Vd: Vụ án kinh tế")
+        v.addWidget(field("Tên mẫu", name))
+        v.addWidget(label("Chọn 2–3 kiểu dựng. Tool chia cảnh cho các kiểu này theo nội dung.", "Muted", True))
+        boxes = {}
+        for k in S.STYLE_ORDER:
+            cb = QCheckBox(f"{S.SCENE_STYLES[k]['label']} – {S.SCENE_STYLES[k]['hint']}")
+            boxes[k] = cb
+            v.addWidget(cb)
+        bb = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+        bb.accepted.connect(d.accept)
+        bb.rejected.connect(d.reject)
+        v.addWidget(bb)
+        if not d.exec():
+            return
+        styles = [k for k, cb in boxes.items() if cb.isChecked()]
+        lab = name.text().strip()
+        if not lab or not styles:
+            info(self, "Chưa đủ", "Anh đặt tên mẫu và chọn ít nhất một kiểu dựng.")
+            return
+        key = S.mix_key_for(lab)
+        self.state.cfg.setdefault("custom_mixes", {})[key] = {"label": lab, "styles": styles}
+        self.state.save_cfg()
+        S.register_custom_mixes(self.state.cfg)
+        self.fill_mixes()
+        self.tpl.setCurrentIndex(max(0, self.tpl.findData(key)))
+        self.save()
+
+    def _open_source(self, r, _c=0):
+        src = self.p.data.get("sources", [])
+        if 0 <= r < len(src) and src[r].get("url"):
+            from ..common import open_url
+            open_url(src[r]["url"])
+
     def _toggle_used(self, r, c):
-        if c != 3:
+        if c != 4:
             return
         src = self.p.data["sources"][r]
-        src["used"] = self.table.item(r, 3).checkState() == Qt.Checked
+        src["used"] = self.table.item(r, 4).checkState() == Qt.Checked
         self.p.save()
         self.fill_sources()
 
@@ -224,7 +309,8 @@ class TopicPage(Page):
         if not (self.p.data.get("topic") or self.p.data["inputs"]["links"] or self.p.data["inputs"]["files"]):
             info(self, "Thiếu chủ đề", "Anh ghi chủ đề hoặc thêm link, file trước.")
             return
-        self.run("research", lambda st: st.research(), "Tìm và đọc nguồn")
+        if self.run("research", lambda st: st.research(), "Tìm và đọc nguồn"):
+            self.summary.setHtml("<p style='color:#f2b84b'><b>Đang tìm và đọc nguồn…</b></p>")
 
 
 _ = os

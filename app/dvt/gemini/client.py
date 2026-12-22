@@ -45,6 +45,7 @@ class Gemini:
         # a long script can take a few minutes to write when the model is busy
         self.http = httpx.Client(timeout=httpx.Timeout(timeout, connect=30.0), transport=transport)
         self.fallbacks: list[str] = []      # other models to try when one stays busy (set by the pipeline)
+        self.on_text: Optional[Callable[[str], None]] = None   # set: answers stream in, called with text so far
         self.spent: set[str] = set()        # models whose daily quota ran out today (skipped until restart)
 
     # ---------------------------------------------------------------- basics
@@ -208,14 +209,19 @@ class Gemini:
                 body["generationConfig"]["responseSchema"] = schema
         last = None
         for _ in range(3):   # malformed JSON / empty answer: ask again (each attempt is counted)
-            r = self._request("POST", f"{BASE}/v1beta/models/{model}:generateContent", json=body,
-                              give_up_busy=give_up_busy)
-            d = r.json()
-            text = ""
-            for c in d.get("candidates", []):
-                for p in c.get("content", {}).get("parts", []):
-                    if "text" in p and not p.get("thought"):
-                        text += p["text"]
+            text = self._stream(model, body) if self.on_text else None
+            d: dict = {}
+            if text is None:
+                r = self._request("POST", f"{BASE}/v1beta/models/{model}:generateContent", json=body,
+                                  give_up_busy=give_up_busy)
+                d = r.json()
+                text = ""
+                for c in d.get("candidates", []):
+                    for p in c.get("content", {}).get("parts", []):
+                        if "text" in p and not p.get("thought"):
+                            text += p["text"]
+                if text and self.on_text:
+                    self.on_text(text)
             if not text:
                 last = GeminiError("empty answer: " + json.dumps(d.get("promptFeedback", d))[:300])
                 continue
@@ -226,6 +232,47 @@ class Gemini:
             except ValueError as e:
                 last = GeminiError(f"bad JSON: {e}")
         raise last or GeminiError("no answer")
+
+    def _stream(self, model: str, body: dict) -> Optional[str]:
+        """Ask with streamGenerateContent so the text can be shown while it is written. Returns the whole text,
+        or None when streaming did not work (any error): the caller then asks the normal way, which has the
+        retries, the busy handling and the daily-limit messages."""
+        try:
+            self.limiter.acquire(self.cancelled)
+            text, last_emit = "", 0.0
+            with self.http.stream("POST", f"{BASE}/v1beta/models/{model}:streamGenerateContent",
+                                  params={"alt": "sse"}, headers=self._headers(), json=body) as r:
+                if r.status_code >= 400:
+                    r.read()
+                    if r.status_code in (400, 401, 403) and re.search(r"API_KEY_INVALID|API key not valid",
+                                                                       r.text[:2000]):
+                        raise BadKey(r.text[:2000])
+                    return None
+                for line in r.iter_lines():
+                    if self.cancelled and self.cancelled():
+                        raise InterruptedError
+                    if not line.startswith("data:"):
+                        continue
+                    try:
+                        chunk = json.loads(line[5:].strip())
+                    except ValueError:
+                        continue
+                    for c in chunk.get("candidates", []):
+                        for p in c.get("content", {}).get("parts", []):
+                            if "text" in p and not p.get("thought"):
+                                text += p["text"]
+                    now = time.time()
+                    if self.on_text and now - last_emit > 0.25:
+                        last_emit = now
+                        self.on_text(text)
+            if self.on_text:
+                self.on_text(text)
+            return text or None
+        except (BadKey, InterruptedError, DailyLimitReached):
+            raise
+        except Exception as e:  # noqa: BLE001
+            self.log(f"Gemini: không xem trực tiếp được ({e.__class__.__name__}), chờ trả lời đủ")
+            return None
 
 
 def grounded(gem: "Gemini", model: str, prompt: str, system: str = "", temperature: float = 0.3,

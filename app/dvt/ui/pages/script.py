@@ -54,6 +54,15 @@ class ScriptPage(Page):
         top.addWidget(field("Dòng nhắc tình trạng vụ việc", self.warning), 2)
         self.lay.addLayout(top)
 
+        # chữ Gemini đang viết, hiện dần khi viết kịch bản hoặc viết lại một cảnh
+        self.live_box = QPlainTextEdit()
+        self.live_box.setObjectName("LiveWriting")
+        self.live_box.setReadOnly(True)
+        self.live_box.setMinimumHeight(150)
+        self.live_box.setMaximumHeight(230)
+        self.live_box.setVisible(False)
+        self.lay.addWidget(self.live_box)
+
         split = QSplitter(Qt.Horizontal)
         self.lay.addWidget(split, 1)
         left = QWidget()
@@ -114,6 +123,8 @@ class ScriptPage(Page):
         r.addWidget(button("Xoá câu", "Danger", self.del_sentence))
         r.addWidget(button("Viết lại cách đọc", "", self.respell, "Viết lại cột Lời đọc từ Lời hiện theo Từ điển đọc"))
         r.addStretch(1)
+        r.addWidget(button("Mở bài nguồn", "", self.open_sources,
+                           "Mở bài báo của câu đang chọn để đối chiếu"))
         r.addWidget(button("Nhờ AI viết lại cảnh này…", "Gold", self.rewrite))
         sv.addLayout(r)
         vsplit.addWidget(sw)
@@ -146,6 +157,21 @@ class ScriptPage(Page):
         self.prop.activated.connect(self.prop_changed)
         self.prop_json.textChanged.connect(self.dirty)
         state.runner.finished.connect(self._done)
+        state.runner.event.connect(self._writing)
+        state.runner.failed.connect(lambda n, m: self.live_box.setVisible(False) if n in ("script", "rewrite") else None)
+        state.runner.stopped.connect(lambda n: self.live_box.setVisible(False) if n in ("script", "rewrite") else None)
+
+    def _writing(self, kind, d):
+        if kind != "writing" or d.get("stage") != "script":
+            return
+        from ..common import readable_partial
+        txt = readable_partial(d.get("text", ""))
+        if not txt:
+            txt = "Gemini đang đọc nguồn và lên dàn ý…"
+        self.live_box.setVisible(True)
+        self.live_box.setPlainText("Gemini đang viết…\n" + txt + " ▌")
+        sb = self.live_box.verticalScrollBar()
+        sb.setValue(sb.maximum())
 
     # ------------------------------------------------------------ nạp
     def focus_args(self, args):
@@ -155,6 +181,7 @@ class ScriptPage(Page):
 
     def _done(self, name, res):
         if name in ("script", "rewrite"):
+            self.live_box.setVisible(False)
             self.reload()
 
     def reload(self):
@@ -217,13 +244,39 @@ class ScriptPage(Page):
                 sp.setBackground(YELLOW)
                 sp.setToolTip("Chưa phải âm tiếng Việt: " + ", ".join(bad) + "\nThêm vào Từ điển đọc hoặc sửa tay.")
             self.table.setItem(r, 1, sp)
-            self.table.setItem(r, 2, QTableWidgetItem(", ".join(s.get("sources") or [])))
+            src_it = QTableWidgetItem(", ".join(s.get("sources") or []))
+            by_id = {x["id"]: x for x in self.p.data.get("sources", [])}
+            tips = [f"{i}: {by_id[i].get('outlet', '')} – {by_id[i].get('title', '')}" for i in (s.get("sources") or [])
+                    if i in by_id]
+            if tips:
+                src_it.setToolTip("\n".join(tips) + "\nBấm Mở bài nguồn để mở bài báo")
+            self.table.setItem(r, 2, src_it)
             self.table.setItem(r, 3, QTableWidgetItem(", ".join(s.get("keywords") or [])))
             if not s.get("sources"):
                 self.table.item(r, 2).setBackground(QColor("#3a1a1f"))
                 self.table.item(r, 2).setToolTip("Câu chưa có nguồn")
         self.table.resizeRowsToContents()
         self.table.blockSignals(False)
+
+    def open_sources(self, row=None, col=None):
+        """Mở bài báo của câu đang chọn trong trình duyệt để đối chiếu."""
+        if col is not None and col != 2:
+            return
+        if self.cur < 0 or self.cur >= len(self.p.scenes):
+            return
+        r = row if isinstance(row, int) else self.table.currentRow()
+        say = self.p.scenes[self.cur].get("say", [])
+        if not (0 <= r < len(say)):
+            info(self, "Chọn một câu", "Anh chọn một câu trong bảng rồi bấm Mở bài nguồn.")
+            return
+        ids = say[r].get("sources") or []
+        urls = [x.get("url") for x in self.p.data.get("sources", []) if x["id"] in ids and x.get("url")]
+        if not urls:
+            info(self, "Không có link", "Câu này chưa gắn nguồn có link (nguồn là file hoặc chưa có nguồn).")
+            return
+        from ..common import open_url
+        for u in urls[:3]:
+            open_url(u)
 
     # ------------------------------------------------------------ ghi
     def dirty(self, *_):

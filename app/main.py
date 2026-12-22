@@ -86,6 +86,15 @@ def main() -> int:
     from dvt.ui import fonts
     fonts.apply(app)
 
+    splash = None
+    try:
+        from dvt.ui.splash import Splash
+        splash = Splash()
+        splash.show()
+        splash.pump(0.9)
+        splash.set_message("Đang nạp các trang")
+    except Exception:  # noqa: BLE001
+        splash = None
     from dvt.ui.main_window import MainWindow
     w = MainWindow(app)
 
@@ -98,6 +107,8 @@ def main() -> int:
         w.activateWindow()
     server.newConnection.connect(raise_window)
     w.show()
+    if splash is not None:
+        splash.finish(w)
     code = app.exec()
     server.close()
     return code

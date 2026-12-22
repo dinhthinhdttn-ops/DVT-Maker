@@ -41,9 +41,16 @@ class NewDialog(QDialog):
         row.addWidget(field("Độ dài", self.minutes))
         self.tpl = QComboBox()
         self.tpl.addItem("Tự chọn theo kiểu video", "")
+        S.register_custom_mixes(cfg)
         for k in S.MIX_ORDER:
-            self.tpl.addItem(S.MIXES[k]["label"], k)
-        row.addWidget(field("Mẫu phối cảnh", self.tpl, "Mỗi mẫu dùng một bộ kiểu dựng hợp với đề tài."))
+            self.tpl.addItem(("★ " if S.MIXES[k].get("custom") else "") + S.MIXES[k]["label"], k)
+        tw = QWidget()
+        th = QHBoxLayout(tw)
+        th.setContentsMargins(0, 0, 0, 0)
+        th.addWidget(self.tpl, 1)
+        self.prev_btn = button("▶ Xem thử", "", self._preview, "Xem video mẫu của mẫu phối này")
+        th.addWidget(self.prev_btn)
+        row.addWidget(field("Mẫu phối cảnh", tw, "Mỗi mẫu dùng một bộ kiểu dựng hợp với đề tài."))
         self.tone = QComboBox()
         for k in S.TONE_ORDER:
             self.tone.addItem(S.label("tone", k), k)
@@ -61,6 +68,11 @@ class NewDialog(QDialog):
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
         v.addWidget(bb)
+
+    def _preview(self):
+        from ..common import show_mix_preview
+        key = self.tpl.currentData() or ("case" if self.mode.value() == "case" else "economy")
+        show_mix_preview(self, key, self.prev_btn)
 
     def values(self) -> dict:
         topic = self.topic.toPlainText().strip()

@@ -61,6 +61,9 @@ def run(out_dir: str) -> int:
                      "font_inter_bold": paths.asset_path("fonts", "Inter-Bold.ttf"),
                      "font_hand": paths.asset_path("fonts", "PatrickHand-Regular.ttf"),
                      "icon": paths.asset_path("icons", "app.png")})
+        from .story import styles as S_
+        need.update({f"preview_{k}": paths.asset_path("previews", f"{k}.mp4") for k in S_.MIX_ORDER
+                     if not S_.MIXES[k].get("custom")})
         miss = [k for k, p in need.items() if not os.path.exists(p)]
         if miss:
             raise FileNotFoundError(", ".join(miss))

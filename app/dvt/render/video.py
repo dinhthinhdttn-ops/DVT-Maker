@@ -37,6 +37,13 @@ def run(args: list[str], check: bool = True) -> subprocess.CompletedProcess:
     return p
 
 
+def rate_cap(W: int, H: int, fps: float) -> list[str]:
+    """Trần bitrate theo mức YouTube khuyên (khoảng 11 Mbps cho 1080p 30 hình/giây, 5 Mbps cho 720p): hạt phim
+    và nền gỗ làm CRF đơn thuần đẻ ra file rất nặng mà mắt không thấy khác."""
+    kbps = max(1500, int(W * H * float(fps) * 0.18 / 1000))
+    return ["-maxrate", f"{kbps}k", "-bufsize", f"{kbps * 2}k"]
+
+
 class FrameWriter:
     """Pipe raw RGB frames into libx264."""
 
@@ -47,7 +54,7 @@ class FrameWriter:
         self.count = 0
         args = [ffmpeg_bin(), "-y", "-loglevel", "error",
                 "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
-                "-an", "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
+                "-an", "-c:v", "libx264", "-preset", preset, "-crf", str(crf), *rate_cap(W, H, fps),
                 "-pix_fmt", "yuv420p", "-r", str(fps)]
         if threads:
             args += ["-threads", str(threads)]
@@ -113,3 +120,36 @@ def probe_duration(path: str) -> float:
 
 def grab_frame(src: str, t: float, dst: str) -> None:
     run([ffmpeg_bin(), "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", src, "-frames:v", "1", dst])
+
+
+def has_audio(path: str) -> bool:
+    p = subprocess.run([ffmpeg_bin(), "-hide_banner", "-i", path], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                       **popen_kwargs())
+    return "Audio:" in p.stderr.decode("utf-8", "replace")
+
+
+def add_bookends(main: str, intro: str, outro: str, out_path: str, W: int, H: int, fps: int, crf: int = 20,
+                 lufs: float = -14.0) -> float:
+    """Gắn đoạn mở đầu và đoạn kết của kênh vào trước và sau video. Mỗi đoạn được đưa về đúng cỡ khung (thêm viền
+    nếu khác tỷ lệ), đúng số khung/giây, âm thanh chuẩn độ to. Trả về độ dài đoạn mở đầu (để dời phụ đề, mục lục)."""
+    clips = [c for c in (intro, main, outro) if c]
+    args = [ffmpeg_bin(), "-y", "-loglevel", "error"]
+    for c in clips:
+        args += ["-i", c]
+    fl, cat = [], ""
+    for i, c in enumerate(clips):
+        fl.append(f"[{i}:v]scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:black,"
+                  f"setsar=1,fps={fps},format=yuv420p[v{i}]")
+        if has_audio(c):
+            norm = "" if c == main else f",loudnorm=I={lufs}:TP=-1.5:LRA=11"
+            fl.append(f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo{norm}[a{i}]")
+        else:
+            d = probe_duration(c)
+            fl.append(f"anullsrc=r=48000:cl=stereo,atrim=0:{d:.3f}[a{i}]")
+        cat += f"[v{i}][a{i}]"
+    fl.append(f"{cat}concat=n={len(clips)}:v=1:a=1[v][a]")
+    args += ["-filter_complex", ";".join(fl), "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast",
+             "-crf", str(crf), *rate_cap(W, H, fps), "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+             "-movflags", "+faststart", out_path]
+    run(args)
+    return probe_duration(intro) if intro else 0.0

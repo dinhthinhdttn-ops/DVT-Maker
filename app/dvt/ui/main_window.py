@@ -177,10 +177,27 @@ class MainWindow(QMainWindow):
 
     def goto(self, name, args=None):
         w = self.page(name)
+        if w is not self.stack.currentWidget() and name != "timeline":
+            self._fade_in(w)      # trang Timeline có khung video, không làm mờ được
         self.stack.setCurrentWidget(w)
         self.btns[name].setChecked(True)
         if args and hasattr(w, "focus_args"):
             QTimer.singleShot(0, lambda: w.focus_args(args))
+
+    def _fade_in(self, w):
+        """Chuyển trang mượt: trang mới hiện dần trong 0,18 giây."""
+        from PySide6.QtCore import QEasingCurve, QPropertyAnimation
+        from PySide6.QtWidgets import QGraphicsOpacityEffect
+        eff = QGraphicsOpacityEffect(w)
+        w.setGraphicsEffect(eff)
+        a = QPropertyAnimation(eff, b"opacity", w)
+        a.setDuration(180)
+        a.setStartValue(0.0)
+        a.setEndValue(1.0)
+        a.setEasingCurve(QEasingCurve.OutCubic)
+        a.finished.connect(lambda: w.setGraphicsEffect(None))
+        a.start()
+        self._page_anim = a
 
     def _project(self):
         self._project_label()

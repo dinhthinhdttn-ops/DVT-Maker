@@ -51,6 +51,7 @@ DEFAULTS: dict = {
     "brand": {"channel": "", "logo": "", "logo_pos": "top_right", "intro": "", "outro": "",
               "accent": "#d7263d", "lamp": "#f2b84b"},
     "user_dict": {},                  # anh's own reading entries: word -> reading
+    "custom_mixes": {},               # anh's own mix templates: key -> {label, styles}
     "output_root": "",
 }
 

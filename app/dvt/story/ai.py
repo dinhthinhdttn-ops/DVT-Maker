@@ -42,18 +42,32 @@ def outlet_of(url: str) -> str:
     return names.get(host, host)
 
 
-def resolve(url: str, timeout: float = 20.0) -> tuple[str, str, str]:
-    """Mở link (kể cả link chuyển hướng của Google), trả về (link thật, tiêu đề, chữ trong bài)."""
-    with httpx.Client(timeout=timeout, follow_redirects=True, headers=UA) as c:
+def resolve(url: str, timeout: float = 20.0, with_date: bool = False):
+    """Mở link (kể cả link chuyển hướng của Google), trả về (link thật, tiêu đề, chữ trong bài) và, khi
+    with_date, thêm ngày đăng bài (dd/mm/yyyy hoặc rỗng). Link PDF đọc bằng bộ đọc PDF."""
+    import html as _h
+    import os
+    import tempfile
+    with httpx.Client(timeout=timeout, follow_redirects=True, headers=importers.BROWSER_HEADERS) as c:
         r = c.get(url)
         r.raise_for_status()
         final = str(r.url)
+        if "pdf" in r.headers.get("content-type", "").lower() or r.content[:5] == b"%PDF-":
+            with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as f:
+                f.write(r.content)
+            try:
+                text = importers.from_pdf(f.name)
+            finally:
+                os.remove(f.name)
+            title = urllib.parse.unquote(final.rstrip("/").rsplit("/", 1)[-1])
+            return (final, title, text, "") if with_date else (final, title, text)
         raw = r.text
     m = re.search(r"<title[^>]*>(.*?)</title>", raw, re.S | re.I)
     title = re.sub(r"\s+", " ", m.group(1)).strip() if m else ""
-    import html as _h
     title = _h.unescape(title)
     text = importers.html_to_text(raw)
+    if with_date:
+        return final, title, text, importers.published_date(raw)
     return final, title, text
 
 
@@ -89,10 +103,10 @@ def load_inputs(project: Project, log=print, should_stop=None) -> list[str]:
             continue
         log(f"Đang đọc link: {url}")
         try:
-            final, title, text = resolve(url)
+            final, title, text, date = resolve(url, with_date=True)
             if len(text) < 200:
                 raise ValueError("trang gần như không có chữ")
-            add_source(project, final, title or final, text, "link")
+            add_source(project, final, title or final, text, "link", date=date)
         except Exception as e:  # noqa: BLE001
             errors.append(f"Không mở được link {url}: {e}")
     for path in project.data["inputs"].get("files", []):
@@ -143,7 +157,7 @@ def research(gem: Gemini, model: str, project: Project, domains: list[str], log=
         if kept >= max_sources:
             break
         try:
-            final, title, body = resolve(ref["url"])
+            final, title, body, date = resolve(ref["url"], with_date=True)
         except Exception as e:  # noqa: BLE001
             errors.append(f"Bỏ link không mở được ({ref.get('title') or ref['url'][:60]}): {e.__class__.__name__}")
             continue
@@ -157,7 +171,7 @@ def research(gem: Gemini, model: str, project: Project, domains: list[str], log=
             errors.append(f"Bỏ trang gần như không có chữ: {final}")
             continue
         log(f"Đã mở: {outlet_of(final)} – {title[:70]}")
-        add_source(project, final, title or ref.get("title", ""), body, "search")
+        add_source(project, final, title or ref.get("title", ""), body, "search", date=date)
         kept += 1
     return errors
 

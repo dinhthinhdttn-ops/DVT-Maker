@@ -20,7 +20,7 @@ from .engines.runner import run_worker
 from .gemini.client import Gemini
 from .gemini.limiter import RateLimiter
 from .render import chunk
-from .render.video import concat_and_mux, ffmpeg_bin, grab_frame, run
+from .render.video import add_bookends, concat_and_mux, ffmpeg_bin, grab_frame, run
 from .story import ai
 from .story import styles as S
 from .story.project import Project
@@ -73,6 +73,7 @@ class Steps:
         self.cfg = cfg or C.load()
         self.h = hooks or Hooks()
         self._gem: Optional[Gemini] = None
+        S.register_custom_mixes(self.cfg)
 
     # ------------------------------------------------------------ chung
     def stop_check(self):
@@ -151,7 +152,12 @@ class Steps:
             raise RuntimeError("Chưa có nguồn nào dùng được. Anh dán thêm link bài báo hoặc thêm file.\n"
                                + "\n".join(errs[:6]))
         self.prog("research", 0.7, "Tóm tắt các nguồn")
-        ai.summarize(self.gem(), self.model("fast"), self.p, self.log)
+        gem = self.gem()
+        gem.on_text = self._live_writing("research")
+        try:
+            ai.summarize(gem, self.model("fast"), self.p, self.log)
+        finally:
+            gem.on_text = None
         self.p.data["report"] = errs
         self.p.set_stage("research")
         self.p.save()
@@ -160,10 +166,25 @@ class Steps:
         return {"errors": errs}
 
     # ------------------------------------------------------------ 2. kịch bản
+    def _live_writing(self, stage: str, expect_scenes: int = 0):
+        """Gemini trả chữ dần: báo từng đoạn cho giao diện hiện chữ đang viết."""
+        def on_text(t: str):
+            n = t.count('"say"')
+            if expect_scenes:
+                self.prog(stage, min(0.95, 0.05 + 0.9 * n / max(1, expect_scenes)),
+                          f"Gemini đang viết cảnh {max(1, n)}/{expect_scenes}")
+            self.h.event("writing", {"stage": stage, "text": t})
+        return on_text
+
     def script(self) -> dict:
         self.prog("script", 0.05, "Gemini đang viết")
         self.p.snapshot()
-        sc = ai.write_script(self.gem(), self.model("write"), self.p, self.cfg, self.log)
+        gem = self.gem()
+        gem.on_text = self._live_writing("script", ai.scene_count(float(self.p.data.get("minutes", 5))))
+        try:
+            sc = ai.write_script(gem, self.model("write"), self.p, self.cfg, self.log)
+        finally:
+            gem.on_text = None
         self.p.set_stage("script")
         self.p.data["voice"]["timeline"] = None
         self.p.save()
@@ -172,7 +193,12 @@ class Steps:
         return sc
 
     def rewrite_scene(self, idx: int, note: str = "") -> dict:
-        new = ai.rewrite_scene(self.gem(), self.model("write"), self.p, idx, note, self.cfg)
+        gem = self.gem()
+        gem.on_text = self._live_writing("script")
+        try:
+            new = ai.rewrite_scene(gem, self.model("write"), self.p, idx, note, self.cfg)
+        finally:
+            gem.on_text = None
         self.p.snapshot()
         self.p.scenes[idx] = new
         self.p.save()
@@ -223,6 +249,7 @@ class Steps:
             key = self.voice_key(spoken)
             out = os.path.join(vdir, f"{key}.wav")
             if not os.path.exists(out) or (only is not None and i in only):
+                v.setdefault("heard", {}).pop(key, None)      # đọc lại: Whisper nghe lại câu này
                 it = {"id": str(i), "text": spoken, "out": out}
                 vv = t.get("voice", "")
                 if vv.startswith("clone:"):
@@ -293,16 +320,27 @@ class Steps:
         except Exception as e:  # noqa: BLE001
             self.log(f"Bỏ qua bước nghe lại (chưa cài được Whisper: {e})")
             return
-        self.prog("voice", 0.92, "Whisper nghe lại từng câu")
-        items = AV.cut_sentences(os.path.join(self.p.sub("voice"), "voice.wav"), tl, self.p.sub("voice", "check"))
-        try:
-            got = run_worker("whisper_worker.py", {"model": M.model_dir("whisper_small"), "lang": "vi",
-                                                   "items": [{"id": str(i["id"]), "audio": i["audio"]} for i in items]},
-                             threads=self.threads(), log=self.log, cancelled=self.h.cancelled, pack="whisper")
-        except Exception as e:  # noqa: BLE001
-            self.log(f"Whisper lỗi, bỏ qua bước nghe lại: {e}")
-            return
-        heard = {int(e["id"]): " ".join(w[0] for w in (e.get("words") or [])) for e in got if e.get("type") == "item"}
+        # Whisper chỉ nghe câu mới đọc: câu cũ (cùng tệp giọng) lấy lại kết quả lần trước, nên đổi thứ tự cảnh
+        # hay kéo dài khoảng nghỉ không phải nghe lại cả bài.
+        cache = self.p.data["voice"].setdefault("heard", {})
+        keys = [self.voice_key(x) for x in said]
+        todo = [k for k in range(len(tl["sentences"])) if k < len(keys) and keys[k] not in cache]
+        if todo:
+            self.prog("voice", 0.92, f"Whisper nghe lại {len(todo)} câu")
+            items = AV.cut_sentences(os.path.join(self.p.sub("voice"), "voice.wav"), tl, self.p.sub("voice", "check"))
+            items = [i for i in items if i["id"] in todo]
+            try:
+                got = run_worker("whisper_worker.py", {"model": M.model_dir("whisper_small"), "lang": "vi",
+                                                       "items": [{"id": str(i["id"]), "audio": i["audio"]}
+                                                                 for i in items]},
+                                 threads=self.threads(), log=self.log, cancelled=self.h.cancelled, pack="whisper")
+            except Exception as e:  # noqa: BLE001
+                self.log(f"Whisper lỗi, bỏ qua bước nghe lại: {e}")
+                return
+            for e in got:
+                if e.get("type") == "item":
+                    cache[keys[int(e["id"])]] = " ".join(w[0] for w in (e.get("words") or []))
+        heard = {k: cache[keys[k]] for k in range(min(len(keys), len(tl["sentences"]))) if keys[k] in cache}
         spoken = dict(enumerate(said))
         flags = AV.recheck(tl, heard, spoken)
         self.p.data["voice"]["flags"] = flags
@@ -484,8 +522,27 @@ class Steps:
             self.prog("render", base + span * 0.92, "Trộn âm thanh")
             audio = self.mix_audio(pl, ratio, os.path.join(self.p.sub("work"), f"mix_{ratio}.wav"))
             out = os.path.join(outd, f"{self.p.data.get('slug') or slug_of(self.p)}_{ratio}.mp4")
-            concat_and_mux(segs, audio, out, loudnorm=False)
+            brand = self.cfg.get("brand") or {}
+            intro = brand.get("intro") if brand.get("intro") and os.path.exists(brand["intro"]) else ""
+            outro = brand.get("outro") if brand.get("outro") and os.path.exists(brand["outro"]) else ""
+            if intro or outro:
+                body = os.path.join(self.p.sub("work"), f"body_{ratio}.mp4")
+                concat_and_mux(segs, audio, body, loudnorm=False)
+                self.prog("render", base + span * 0.96, "Gắn đoạn mở đầu và đoạn kết của kênh")
+                W, H = (1920, 1080) if ratio == "16x9" else (1080, 1920)
+                W, H = int(W * scale) // 2 * 2, int(H * scale) // 2 * 2
+                self.p.data["outputs"]["intro_dur"] = add_bookends(
+                    body, intro, outro, out, W, H, int(pl["fps"]), int(v.get("crf", 20)), float(v.get("lufs", -14)))
+                os.remove(body)
+            else:
+                concat_and_mux(segs, audio, out, loudnorm=False)
+                self.p.data["outputs"]["intro_dur"] = 0.0
             self.p.data["outputs"]["video_" + ratio] = out
+            try:
+                from .audio.mix import loudness
+                self.p.data["outputs"]["lufs_" + ratio] = loudness(out)
+            except Exception:  # noqa: BLE001
+                pass
             res[ratio] = out
             self.log(f"Xong video {ratio.replace('x', ':')}: {out}")
             for f in segs:

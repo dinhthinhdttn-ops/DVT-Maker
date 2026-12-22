@@ -35,6 +35,12 @@ jobs:
         run: |
           export PATH="$PWD/ffmpeg:$PATH"
           QT_QPA_PLATFORM=offscreen python -m pytest -q tests
+      - name: Preview videos of the built-in mixes
+        run: |
+          export PATH="$PWD/ffmpeg:$PATH"
+          export DVT_ROOT="$RUNNER_TEMP/dvt_previews_root"
+          cd app && python -m dvt.previews ../assets/previews
+          ls -la ../assets/previews
       - name: Icon
         run: python installer/make_icon.py
       - name: PyInstaller
@@ -68,13 +74,13 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "installed selftest failed: $($p.ExitCode)" }
           $u = "C:\dvt_installed\unins000.exe"
           if (Test-Path $u) { Start-Process -FilePath $u -ArgumentList "/VERYSILENT" -Wait }
-      - name: Install over 0.1.0 (no uninstall) and press "Tải về" for all 3 models at once
+      - name: Install over 0.1.1 (no uninstall) and press "Tải về" for all 3 models at once
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          # 1. bản cũ 0.1.0 như máy anh đang dùng
-          gh release download v0.1.0-test.4 --pattern "DVT-Maker-Setup-0.1.0.exe" --dir old --repo $env:GITHUB_REPOSITORY
-          $p = Start-Process -FilePath "old\DVT-Maker-Setup-0.1.0.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/DIR=C:\dvt_upgrade" -Wait -PassThru
+          # 1. bản cũ 0.1.1 như máy anh đang dùng
+          gh release download v0.1.1-test.6 --pattern "DVT-Maker-Setup-0.1.1.exe" --dir old --repo $env:GITHUB_REPOSITORY
+          $p = Start-Process -FilePath "old\DVT-Maker-Setup-0.1.1.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/DIR=C:\dvt_upgrade" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "old install failed: $($p.ExitCode)" }
           # 2. dữ liệu của anh: cài đặt, dự án, giọng, và hai môi trường Python có pip hỏng như trong ảnh lỗi
           $data = "C:\dvt_data"
@@ -101,7 +107,7 @@ jobs:
           $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{CEF7A6B8-8DF5-41EA-B3C6-0CE4C85D658E}_is1'
           $reg = Get-ItemProperty $key
           "installed version: $($reg.DisplayVersion) at $($reg.InstallLocation)"
-          if ($reg.DisplayVersion -ne $env:VER) { throw "upgrade did not replace 0.1.0" }
+          if ($reg.DisplayVersion -ne $env:VER) { throw "upgrade did not replace 0.1.1" }
           if (-not $reg.InstallLocation.StartsWith("C:\dvt_upgrade")) { throw "upgrade went to another folder" }
           if ((Get-ChildItem "C:\Users\$env:USERNAME\AppData\Local\Programs" -Directory -ErrorAction SilentlyContinue | Where-Object Name -eq "DVT Maker")) { throw "second copy installed" }
           # 4. dữ liệu còn nguyên

@@ -89,12 +89,49 @@ def html_to_text(raw: str) -> str:
     return ((p.title.strip() + "\n") if p.title.strip() else "") + body
 
 
+# Một số báo chặn trình duyệt lạ: gửi như Chrome trên Windows.
+BROWSER_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+                  "Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/pdf;q=0.8,*/*;q=0.7",
+    "Accept-Language": "vi-VN,vi;q=0.9,en;q=0.6",
+}
+
+_DATE_PATTERNS = [
+    r'<meta[^>]+(?:property|name|itemprop)=["\'](?:article:published_time|og:published_time|pubdate|publishdate|'
+    r'datePublished|date|dc\.date|article\.published)["\'][^>]*content=["\']([^"\']+)',
+    r'<meta[^>]+content=["\']([^"\']+)["\'][^>]*(?:property|name|itemprop)=["\'](?:article:published_time|'
+    r'datePublished|pubdate)["\']',
+    r'"datePublished"\s*:\s*"([^"]+)"',
+    r'<time[^>]+datetime=["\']([^"\']+)',
+]
+
+
+def published_date(raw_html: str) -> str:
+    """Ngày đăng bài dạng dd/mm/yyyy nếu trang có ghi (thẻ meta, JSON-LD hoặc thẻ time); không có thì rỗng."""
+    for pat in _DATE_PATTERNS:
+        m = re.search(pat, raw_html, re.I)
+        if not m:
+            continue
+        v = m.group(1).strip()
+        d = re.search(r"(\d{4})-(\d{1,2})-(\d{1,2})", v)
+        if d:
+            y, mo, dd = (int(x) for x in d.groups())
+            if 1990 <= y <= 2100 and 1 <= mo <= 12 and 1 <= dd <= 31:
+                return f"{dd:02d}/{mo:02d}/{y}"
+        d = re.search(r"(\d{1,2})/(\d{1,2})/(\d{4})", v)
+        if d:
+            dd, mo, y = (int(x) for x in d.groups())
+            if 1 <= mo <= 12 and 1 <= dd <= 31:
+                return f"{dd:02d}/{mo:02d}/{y}"
+    return ""
+
+
 def from_url(url: str, timeout: float = 20.0) -> str:
     import httpx
     if not re.match(r"^https?://", url.strip(), re.I):
         url = "https://" + url.strip()
-    r = httpx.get(url, timeout=timeout, follow_redirects=True,
-                  headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) DVT-Maker"})
+    r = httpx.get(url, timeout=timeout, follow_redirects=True, headers=BROWSER_HEADERS)
     r.raise_for_status()
     ctype = r.headers.get("content-type", "")
     if "pdf" in ctype:

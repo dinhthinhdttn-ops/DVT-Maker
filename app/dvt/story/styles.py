@@ -164,3 +164,47 @@ def label(group: str, key: str) -> str:
              "mix": MIXES, "music": MUSIC_MOODS, "prop": PROP_TYPES, "art": ART_KINDS, "sfx": SFX}[group]
     v = table.get(key, key)
     return v["label"] if isinstance(v, dict) else v
+
+
+NEWS_WORDS = ("báo", "vnexpress", "tuổi trẻ", "thanh niên", "dân trí", "vietnamnet", "znews", "zing", "vtv", "vov",
+              "công an nhân dân", "người lao động", "tiền phong", "lao động", "pháp luật", "plo", "toà soạn",
+              "tòa soạn", "phóng viên", "ttxvn", "afp", "reuters", "getty", "ap photo")
+SENSITIVE_WORDS = ("nạn nhân", "trẻ em", "trẻ nhỏ", "em bé", "cháu bé", "bé gái", "bé trai", "học sinh", "con của",
+                   "con gái", "con trai", "vợ của", "chồng của", "người thân", "gia đình bị", "thi thể", "xác",
+                   "hiện trường", "máu", "victim", "child", "kid", "body", "corpse", "blood")
+
+
+def photo_warnings(credit: str, url: str, need: str, prompt: str = "") -> list[str]:
+    """Nhắc khi ảnh có thể vướng bản quyền (ảnh báo) hoặc có người không nên lên hình."""
+    out = []
+    c = f"{credit} {url}".lower()
+    if any(w in c for w in NEWS_WORDS) or (url and domain_ok(url, DEFAULT_DOMAINS)):
+        out.append("Ảnh của báo thuộc toà soạn hoặc phóng viên. Ghi nguồn không thay cho xin phép, video có thể bị "
+                   "khiếu nại bản quyền hoặc bị gỡ. Nên dùng ảnh tự chụp, ảnh kho miễn phí, ảnh có giấy phép.")
+    t = f"{need} {prompt}".lower()
+    if any(w in t for w in SENSITIVE_WORDS):
+        out.append("Cảnh này gợi ý ảnh có nạn nhân, trẻ em, người thân hoặc hiện trường. Không nên dùng ảnh thật "
+                   "của những người này; dùng hình minh hoạ hoặc đạo cụ thay thế.")
+    return out
+
+
+BUILTIN_MIXES = dict(MIXES)
+
+
+def register_custom_mixes(cfg: dict) -> None:
+    """Mẫu phối anh tự tạo (Cài đặt lưu ở cfg["custom_mixes"]) được thêm vào danh sách mẫu phối."""
+    for k in [k for k in MIXES if k not in BUILTIN_MIXES]:
+        del MIXES[k]
+    del MIX_ORDER[len(BUILTIN_MIXES):]
+    for k, m in (cfg.get("custom_mixes") or {}).items():
+        styles = [x for x in (m.get("styles") or []) if x in SCENE_STYLES]
+        if styles and m.get("label"):
+            MIXES[k] = {"label": m["label"], "styles": styles, "custom": True}
+            MIX_ORDER.append(k)
+
+
+def mix_key_for(label_: str) -> str:
+    import re
+    import unicodedata
+    t = unicodedata.normalize("NFD", label_.lower()).encode("ascii", "ignore").decode()
+    return "my_" + (re.sub(r"[^a-z0-9]+", "_", t).strip("_") or "mau")

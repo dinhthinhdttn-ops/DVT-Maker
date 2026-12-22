@@ -240,6 +240,19 @@ class SettingsPage(Page):
             self.logo_pos.addItem(t, k)
         self.logo_pos.setCurrentIndex(max(0, self.logo_pos.findData(b.get("logo_pos", "top_right"))))
         bg.add(field("Vị trí logo", self.logo_pos))
+        self.bookends = {}
+        for k, t in (("intro", "Đoạn mở đầu kênh (video, gắn trước mọi video)"),
+                     ("outro", "Đoạn kết kênh (video, gắn sau mọi video)")):
+            w = QWidget()
+            h = QHBoxLayout(w)
+            h.setContentsMargins(0, 0, 0, 0)
+            e = QLineEdit(b.get(k, ""))
+            e.setPlaceholderText("Để trống nếu không dùng")
+            h.addWidget(e, 1)
+            h.addWidget(button("Chọn", "", lambda _=False, e=e: self.pick_clip(e)))
+            h.addWidget(button("Bỏ", "", lambda _=False, e=e: e.clear()))
+            self.bookends[k] = e
+            bg.add(field(t, w))
         crow = QWidget()
         ch = QHBoxLayout(crow)
         ch.setContentsMargins(0, 0, 0, 0)
@@ -360,6 +373,11 @@ class SettingsPage(Page):
             self.colors[k].setText(c.name())
             self._paint(self.colors[k])
 
+    def pick_clip(self, edit):
+        f, _ = QFileDialog.getOpenFileName(self, "Chọn video", "", "Video (*.mp4 *.mov *.mkv *.webm *.avi)")
+        if f:
+            edit.setText(f)
+
     def pick_logo(self):
         f, _ = QFileDialog.getOpenFileName(self, "Chọn logo", "", "Ảnh (*.png *.jpg *.webp)")
         if f:
@@ -408,6 +426,8 @@ class SettingsPage(Page):
         b["channel"] = self.channel.text().strip()
         b["logo"] = self.logo.text().strip()
         b["logo_pos"] = self.logo_pos.currentData()
+        for k, e in self.bookends.items():
+            b[k] = e.text().strip()
         for kk, btn in self.colors.items():
             b[kk] = btn.text()
         out = self.out.text().strip()

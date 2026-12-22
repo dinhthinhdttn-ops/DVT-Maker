@@ -49,6 +49,12 @@ def check(project, cfg: dict) -> list[dict]:
         if im and not im.get("ai") and not im.get("credit"):
             out.append({"level": "warn", "scene": i, "k": None, "text": "Ảnh của cảnh chưa ghi nguồn",
                         "fix": "Ghi nguồn ảnh ở trang Ảnh"})
+        real = bool(im) and not im.get("ai")
+        from .story import styles as S
+        for w in S.photo_warnings(im.get("credit", "") if real else "", im.get("source_url", "") if real else "",
+                                  sc.get("image_need", "") if im else "", ""):
+            out.append({"level": "warn", "scene": i, "k": None, "text": f"Cảnh {i + 1}: " + w.split(". ")[0],
+                        "fix": "Đổi sang ảnh tự chụp, ảnh có giấy phép hoặc ảnh minh hoạ"})
         for p in [sc.get("main") or {}] + list(sc.get("extras") or []):
             if p.get("type") in ("chart", "table", "compare", "map") and not p.get("source"):
                 out.append({"level": "warn", "scene": i, "k": None,
@@ -80,6 +86,12 @@ def check(project, cfg: dict) -> list[dict]:
             out.append({"level": "info", "scene": None, "k": None,
                         "text": f"Độ dài {tl['duration'] / 60:.1f} phút, mục tiêu {target / 60:.0f} phút",
                         "fix": "Thêm hoặc bớt cảnh"})
+    target_lufs = float(cfg.get("video", {}).get("lufs", -14.0))
+    for k, v in (project.data.get("outputs") or {}).items():
+        if k.startswith("lufs_") and isinstance(v, (int, float)) and abs(v - target_lufs) > 1.5:
+            out.append({"level": "warn", "scene": None, "k": None,
+                        "text": f"Âm lượng bản {k[5:].replace('x', ':')} là {v:.1f} LUFS, chuẩn YouTube {target_lufs:g} LUFS",
+                        "fix": "Dựng lại bản đẹp, hoặc chỉnh mức to nhỏ của nhạc nền"})
     if mode == "case" and not (project.data.get("script") or {}).get("warning"):
         out.append({"level": "info", "scene": None, "k": None,
                     "text": "Chưa có dòng nhắc vụ việc còn đang điều tra hay đã xử", "fix": "Thêm dòng nhắc ở đầu"})

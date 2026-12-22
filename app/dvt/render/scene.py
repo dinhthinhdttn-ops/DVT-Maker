@@ -376,6 +376,10 @@ def subtitle_image(text, keywords, width, accent=(242, 184, 75), size=None):
     f = props.font("sansb", size)
     dummy = ImageDraw.Draw(Image.new("RGBA", (8, 8)))
     maxw = width * 0.86
+    # cân hai dòng cho đều, không để dòng sau chỉ còn một hai chữ
+    full = dummy.textlength(text, font=f)
+    if maxw < full <= maxw * 2:
+        maxw = min(maxw, full / 2 + size * 1.6)
     words = text.split()
     lines, cur = [], []
     for wd in words:
@@ -411,15 +415,25 @@ def subtitle_image(text, keywords, width, accent=(242, 184, 75), size=None):
 
 
 def split_for_subs(text, start, end, max_chars=88):
-    """Câu dài chia thành vài đoạn phụ đề, thời gian chia theo số chữ."""
+    """Câu dài chia thành vài đoạn phụ đề dài gần bằng nhau (ưu tiên ngắt sau dấu phẩy), thời gian chia theo
+    số chữ. Không để đoạn cuối chỉ còn một hai chữ."""
+    import math
     words = text.split()
+    if not words:
+        return []
+    n = max(1, math.ceil(len(text) / max_chars))
+    target = len(text) / n
     parts, cur = [], []
-    for wd in words:
-        if len(" ".join(cur + [wd])) > max_chars and cur:
-            parts.append(" ".join(cur))
-            cur = [wd]
-        else:
-            cur.append(wd)
+    for i, wd in enumerate(words):
+        cur.append(wd)
+        cur_len = len(" ".join(cur))
+        left = len(words) - i - 1
+        if len(parts) < n - 1 and left:
+            nxt = len(" ".join(cur + [words[i + 1]]))
+            comma = wd.endswith((",", ";", ":"))
+            if (cur_len >= target * (0.7 if comma else 1.0)) or nxt > max_chars:
+                parts.append(" ".join(cur))
+                cur = []
     if cur:
         parts.append(" ".join(cur))
     total = sum(len(p) for p in parts) or 1
@@ -540,7 +554,7 @@ class Renderer:
         if plan.get("subtitles", True):
             for s in plan["timeline"]["sentences"]:
                 for txt, a, b in split_for_subs(s.get("text", ""), s["start"], s["end"],
-                                                84 if ratio == "16x9" else 52):
+                                                84 if ratio == "16x9" else 44):
                     self.subs.append((a, b, txt, s.get("keywords") or []))
         self._setup_events()
         self._credit_img = None
@@ -909,6 +923,19 @@ class Renderer:
             r = int(min(W, H) * 0.12)
             cv2.ellipse(out, (px, py), (r, int(r * 0.8)), -8, 0, 360 * k, (0.85, 0.12, 0.12),
                         max(3, W // 300), cv2.LINE_AA)
+        # gạch chân chi tiết (dòng chữ trong ảnh văn bản, tên trên biển)
+        if g["scene"].get("underline") and u > 0.35:
+            ul = g["scene"]["underline"]
+            fx, fy = float(ul[0]), float(ul[1])
+            fw = float(ul[2]) if len(ul) > 2 else 0.3
+            k = min(1.0, (u - 0.35) / 0.25)
+            x0 = int(dx0 - sx0 + (fx - fw / 2) * sw)
+            x1 = int(x0 + fw * sw * k)
+            py = int(dy0 - sy0 + fy * sh)
+            th = max(4, W // 240)
+            for dy, a in ((0, 1.0), (th, 0.55)):        # nét bút dạ hai lớp cho giống gạch tay
+                cv2.line(out, (x0, py + dy), (x1, py + dy - int(th * 0.4)), (0.85 * a, 0.12 * a, 0.12 * a), th,
+                         cv2.LINE_AA)
         return out
 
     # ---------------------------------------------------------- chuyển cảnh, phụ đề, viền, logo
@@ -948,11 +975,13 @@ class Renderer:
                     k = min(1.0, (t - a + 0.05) / 0.15, (b + 0.05 - t) / 0.15)
                     simg = self._sub_cache.get(txt)
                     if simg is None:
-                        simg = np.array(subtitle_image(txt, kw, W, self.accent), np.float32)
+                        simg = np.array(subtitle_image(txt, kw, W, self.accent,
+                                                       None if self.ratio == "16x9" else max(22, int(W * 0.05))),
+                                        np.float32)
                         self._sub_cache[txt] = simg
                         while len(self._sub_cache) > 12:
                             self._sub_cache.popitem(last=False)
-                    yb = int(H * (0.9 if self.ratio == "16x9" else 0.74))
+                    yb = int(H * (0.9 if self.ratio == "16x9" else 0.8))
                     blend(out, simg, (W - simg.shape[1]) // 2, yb - simg.shape[0], k)
                     break
         # logo kênh

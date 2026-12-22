@@ -22,7 +22,13 @@ set "PY=%cd%\.venv-build\Scripts\python.exe"
 echo [3/7] Tai font, ffmpeg va Python rieng cho tool (vai tram MB)
 "%PY%" ci\fetch_assets.py || goto fail
 
-echo [4/7] Ve icon
+echo [4/7] Dung video xem thu cho cac mau phoi, ve icon
+set "PATH=%CD%\ffmpeg;%PATH%"
+set "DVT_ROOT=%TEMP%\dvt_previews_root"
+pushd app
+"%PY%" -m dvt.previews ..\assets\previews || (popd & goto fail)
+popd
+set "DVT_ROOT="
 "%PY%" installer\make_icon.py || goto fail
 
 echo [5/7] Dong goi bang PyInstaller

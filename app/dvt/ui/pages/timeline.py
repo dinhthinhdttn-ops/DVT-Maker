@@ -30,6 +30,8 @@ class Tracks(QWidget):
     seek = Signal(float)
     open_scene = Signal(int)
     scene_menu = Signal(int, object)
+    scene_moved = Signal(int, int)          # cảnh i kéo tới vị trí j
+    scene_resized = Signal(int, float)      # cảnh i kéo mép phải tới giây t
 
     def __init__(self):
         super().__init__()
@@ -38,15 +40,19 @@ class Tracks(QWidget):
         self.dur = 0.0
         self.pos = 0.0
         self.scenes = []         # (start, end, title, hit, style, thumb pixmap)
+        self.voice_ends = []     # giây lời đọc của mỗi cảnh kết thúc (không kéo cảnh ngắn hơn lời)
         self.sents = []          # (start, end, text, flagged, keywords)
         self.wave = None
         self.marks = []          # (t, kind)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.setFixedHeight(RULER + sum(h for _, h in ROWS) + 4)
         self._hover = None
+        self._drag = None        # {"mode": "move"|"resize", "i": cảnh, "x0": x lúc bấm, "x": x hiện tại}
+        self.shorts = None       # (a, b) đoạn Shorts 60 giây, vẽ dải vàng trên thước
 
-    def set_data(self, dur, scenes, sents, wave, marks):
+    def set_data(self, dur, scenes, sents, wave, marks, voice_ends=None):
         self.dur, self.scenes, self.sents, self.wave, self.marks = dur, scenes, sents, wave, marks
+        self.voice_ends = voice_ends or [b for _a, b, *_r in scenes]
         self.relayout()
 
     def relayout(self):
@@ -84,6 +90,11 @@ class Tracks(QWidget):
                 p.drawLine(QPointF(x, RULER - 6), QPointF(x, RULER))
                 p.drawText(QPointF(x + 3, RULER - 8), fmt(t)[:-2])
             t += step
+        if self.shorts:
+            sa, sb = self.shorts
+            p.fillRect(QRectF(self.x_of(sa), 0, (sb - sa) * self.pps, RULER), QColor(242, 184, 75, 60))
+            p.setPen(COL["gold"])
+            p.drawText(QPointF(self.x_of(sa) + 4, 10), "SHORTS")
         for k, (name, h) in enumerate(ROWS):
             y = self.row_y(k)
             p.fillRect(QRectF(0, y, self.width(), h), COL["row"] if k % 2 == 0 else COL["row2"])
@@ -156,6 +167,22 @@ class Tracks(QWidget):
         p.setPen(COL["muted"])
         for k, (name, h) in enumerate(ROWS):
             p.drawText(QRectF(left + 10, self.row_y(k), HEAD - 16, h), Qt.AlignVCenter | Qt.AlignLeft, name)
+        # đang kéo cảnh
+        if self._drag and abs(self._drag["x"] - self._drag["x0"]) > 4:
+            d = self._drag
+            a, b = self.scenes[d["i"]][0], self.scenes[d["i"]][1]
+            if d["mode"] == "resize":
+                xe = max(self.x_of(d["min_end"]), d["x"])
+                p.fillRect(QRectF(self.x_of(a), y0 + 4, xe - self.x_of(a), h0 - 8), QColor(242, 184, 75, 70))
+                p.setPen(QPen(COL["gold"], 2))
+                p.drawLine(QPointF(xe, y0), QPointF(xe, y0 + h0))
+                p.drawText(QPointF(xe + 4, y0 + 14), f"{(xe - self.x_of(a)) / self.pps:.1f}s")
+            else:
+                j = self.drop_index(d["x"])
+                xs = self.x_of(self.scenes[j][0]) if j < len(self.scenes) else self.x_of(self.scenes[-1][1])
+                p.setPen(QPen(COL["gold"], 3))
+                p.drawLine(QPointF(xs, y0), QPointF(xs, y0 + h0))
+                p.fillRect(QRectF(d["x"] - 40, y0 + 10, 80, h0 - 20), QColor(242, 184, 75, 90))
         # đầu phát
         x = self.x_of(self.pos)
         p.setPen(QPen(COL["red"], 2))
@@ -173,25 +200,65 @@ class Tracks(QWidget):
                 return i
         return None
 
+    def drop_index(self, x):
+        t = self.t_of(x)
+        for j, (a, b, *_r) in enumerate(self.scenes):
+            if t < (a + b) / 2:
+                return j
+        return len(self.scenes)
+
     def mousePressEvent(self, e):
-        x = e.position().x()
+        x, y = e.position().x(), e.position().y()
         if e.button() == Qt.RightButton:
-            i = self.scene_at(x, e.position().y())
+            i = self.scene_at(x, y)
             if i is not None:
                 self.scene_menu.emit(i, e.globalPosition().toPoint())
             return
+        i = self.scene_at(x, y)
+        if i is not None:
+            a, b = self.scenes[i][0], self.scenes[i][1]
+            mode = "resize" if abs(x - self.x_of(b)) <= 7 else "move"
+            self._drag = {"mode": mode, "i": i, "x0": x, "x": x, "min_end": self.voice_ends[i] if
+                          i < len(self.voice_ends) else b}
         if x >= HEAD:
             self.seek.emit(self.t_of(x))
 
     def mouseMoveEvent(self, e):
-        if e.buttons() & Qt.LeftButton and e.position().x() >= HEAD:
-            self.seek.emit(self.t_of(e.position().x()))
-        h = self.scene_at(e.position().x(), e.position().y())
+        x = e.position().x()
+        if self._drag is not None and e.buttons() & Qt.LeftButton:
+            self._drag["x"] = x
+            self.setCursor(Qt.SizeHorCursor if self._drag["mode"] == "resize" else Qt.ClosedHandCursor)
+            self.update()
+            return
+        if e.buttons() & Qt.LeftButton and x >= HEAD:
+            self.seek.emit(self.t_of(x))
+        h = self.scene_at(x, e.position().y())
+        if h is not None and abs(x - self.x_of(self.scenes[h][1])) <= 7:
+            self.setCursor(Qt.SizeHorCursor)
+        else:
+            self.setCursor(Qt.ArrowCursor)
         if h != self._hover:
             self._hover = h
             self.update()
         if h is not None:
-            self.setToolTip(f"Cảnh {h + 1}: {self.scenes[h][2]}\nBấm đúp để sửa, chuột phải để đổi nhanh")
+            self.setToolTip(f"Cảnh {h + 1}: {self.scenes[h][2]}\nKéo để đổi thứ tự, kéo mép phải để kéo dài cảnh "
+                            f"(thêm khoảng lặng), bấm đúp để sửa, chuột phải để đổi nhanh")
+
+    def mouseReleaseEvent(self, e):
+        d, self._drag = self._drag, None
+        self.setCursor(Qt.ArrowCursor)
+        if not d or abs(d["x"] - d["x0"]) <= 4:
+            self.update()
+            return
+        if d["mode"] == "resize":
+            self.scene_resized.emit(d["i"], max(d["min_end"], self.t_of(d["x"])))
+        else:
+            j = self.drop_index(d["x"])
+            if j > d["i"]:
+                j -= 1
+            if j != d["i"]:
+                self.scene_moved.emit(d["i"], j)
+        self.update()
 
     def mouseDoubleClickEvent(self, e):
         i = self.scene_at(e.position().x(), e.position().y())
@@ -270,6 +337,15 @@ class TimelinePage(Page):
         self.time = label("0:00.0", "H2")
         pr.addWidget(self.time)
         side.addLayout(pr)
+        side.addSpacing(6)
+        side.addWidget(label("Shorts 60 giây", "Muted"))
+        srow = QHBoxLayout()
+        srow.addWidget(button("Bắt đầu từ đây", "", self.shorts_here,
+                              "Đoạn Shorts bắt đầu ở đầu phát, dài tối đa 60 giây (dải vàng trên thước)"))
+        srow.addWidget(button("Tự chọn", "", self.shorts_auto, "Để tool tự chọn đoạn hay nhất"))
+        side.addLayout(srow)
+        self.shorts_lbl = label("", "Muted", True)
+        side.addWidget(self.shorts_lbl)
         self.info = label("", "Muted", True)
         side.addWidget(self.info)
         side.addStretch(1)
@@ -297,6 +373,8 @@ class TimelinePage(Page):
         self.tracks.seek.connect(self.seek)
         self.tracks.open_scene.connect(lambda i: self.state.goto.emit("script", {"scene": i}))
         self.tracks.scene_menu.connect(self.menu)
+        self.tracks.scene_moved.connect(self.move_scene)
+        self.tracks.scene_resized.connect(self.resize_scene)
         QShortcut(QKeySequence(Qt.Key_Space), self, self.toggle)
         QShortcut(QKeySequence.Undo, self, self.undo)
         self.live_timer = QTimer(self)
@@ -369,7 +447,16 @@ class TimelinePage(Page):
                 wave = w / max(1e-6, float(w.max()))
             except Exception:  # noqa: BLE001
                 wave = None
-        self.tracks.set_data(tl["duration"], scenes, srow, wave, marks)
+        ends = []     # mép phải nhỏ nhất của mỗi cảnh: khi khoảng lặng trước cảnh sau bằng 0
+        for i in range(len(self.p.scenes)):
+            nxt = [s for s in ts if s["scene"] == i + 1]
+            if nxt and i + 1 < len(self.p.scenes):
+                first = next((x for x in self.p.scenes[i + 1].get("say", []) if isinstance(x, dict)), {})
+                ends.append(nxt[0]["start"] - float(first.get("pause", 0) or 0))
+            else:
+                ends.append(scenes[i][1])
+        self.tracks.set_data(tl["duration"], scenes, srow, wave, marks, ends)
+        self.show_shorts()
         self.info.setText(f"{len(scenes)} cảnh · {len(ts)} câu · {tl['duration'] / 60:.1f} phút"
                           + (f" · {len(flags)} câu cần nghe lại" if flags else ""))
 
@@ -445,6 +532,84 @@ class TimelinePage(Page):
         self.p.data["music_mood"] = self.mood.currentData()
         self.p.data["music_volume"] = self.vol.value() / 100
         self.p.save()
+
+    # ------------------------------------------------------------ Shorts
+    def show_shorts(self):
+        tl = self.p.data["voice"].get("timeline")
+        if not tl:
+            self.tracks.shorts = None
+            self.shorts_lbl.setText("")
+            return
+        rng = self.p.data.get("shorts_range")
+        if rng:
+            a, b = rng
+            how = "anh chọn"
+        else:
+            from ...pipeline import Hooks, Steps
+            try:
+                a, b = Steps(self.p, self.state.cfg, Hooks()).shorts_window()
+            except Exception:  # noqa: BLE001
+                a, b = 0.0, min(60.0, tl["duration"])
+            how = "tool tự chọn"
+        self.tracks.shorts = (a, b)
+        self.tracks.update()
+        self.shorts_lbl.setText(f"Đoạn {fmt(a)[:-2]} đến {fmt(b)[:-2]} ({how})")
+
+    def shorts_here(self):
+        tl = self.p.data["voice"].get("timeline")
+        if not tl:
+            return
+        a = max(0.0, min(self.tracks.pos, tl["duration"] - 5))
+        sents = [s for s in tl["sentences"] if s["start"] >= a - 0.05 and s["end"] <= a + 60]
+        b = (sents[-1]["end"] + 1.0) if sents else min(a + 60, tl["duration"])
+        self.p.data["shorts_range"] = [round(a, 2), round(min(b, tl["duration"], a + 60), 2)]
+        self.p.save()
+        self.show_shorts()
+
+    def shorts_auto(self):
+        self.p.data.pop("shorts_range", None)
+        self.p.save()
+        self.show_shorts()
+
+    # ------------------------------------------------------------ kéo thả cảnh
+    def _rebuild(self, msg):
+        self.state.touch("script")
+        self.log.appendPlainText(msg)
+        ratio = self.ratio.currentData() or "16x9"
+        if self.mp is not None:
+            self.mp.stop()
+            self.mp.setSource(QUrl())
+        # ghép lại giọng (câu cũ không đọc lại) rồi dựng nháp: chỉ cảnh thay đổi dựng lại
+        self.run("draft", lambda st: (st.voice(), st.draft(ratio)), "Dựng bản nháp")
+
+    def move_scene(self, i, j):
+        self.p.snapshot()
+        sc = self.p.scenes.pop(i)
+        self.p.scenes.insert(j, sc)
+        self.p.data.pop("shorts_range", None)
+        self.p.save()
+        self._rebuild(f"Chuyển cảnh {i + 1} tới vị trí {j + 1}. Đang ghép lại giọng và dựng nháp.")
+
+    def resize_scene(self, i, t_end):
+        """Kéo dài cảnh i = thêm khoảng lặng trước câu đầu của cảnh sau (lời đọc giữ nguyên, hình cảnh i ở lâu hơn)."""
+        if i + 1 >= len(self.p.scenes):
+            info(self, "Cảnh cuối", "Cảnh cuối dài theo lời đọc và màn hình nguồn, không kéo dài được.")
+            self.build_tracks()
+            return
+        nxt = [x for x in self.p.scenes[i + 1].get("say", []) if isinstance(x, dict)]
+        if not nxt:
+            return
+        base = self.tracks.voice_ends[i]
+        old = float(nxt[0].get("pause", 0) or 0)
+        new = round(max(0.0, min(15.0, t_end - base)), 2)
+        if abs(new - old) < 0.05:
+            self.build_tracks()
+            return
+        self.p.snapshot()
+        nxt[0]["pause"] = new
+        self.p.save()
+        self._rebuild(f"Cảnh {i + 1}: thêm {new:.1f}s lặng ở cuối cảnh (trước đó {old:.1f}s). "
+                      "Đang ghép lại giọng và dựng nháp.")
 
     # ------------------------------------------------------------ dựng
     def draft(self):

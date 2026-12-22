@@ -45,6 +45,8 @@ QLineEdit, QPlainTextEdit, QTextEdit, QComboBox, QSpinBox, QDoubleSpinBox {{
     background: {c['panel2']}; border: 1px solid {c['border']}; border-radius: 7px; padding: 0.3em 0.55em; min-height: 1.5em;
     selection-background-color: {c['accent']}; selection-color: white; }}
 QPlainTextEdit, QTextEdit {{ min-height: 4.2em; }}
+QPlainTextEdit#LiveWriting {{ background: #0d0e10; border: 1px solid {c['accent2']}; color: #e6dcc3;
+    font-family: "Courier New", "Consolas", monospace; }}
 QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus {{
     border: 1px solid {c['accent2']}; }}
 QComboBox::drop-down {{ border: none; width: 1.6em; }}

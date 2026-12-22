@@ -40,7 +40,10 @@ def split_sub(text: str, maxc: int = 42) -> list[str]:
     return ["\n".join(lines[i:i + 2]) for i in range(0, len(lines), 2)] or [""]
 
 
-def srt(timeline: dict, path: str, offset: float = 0.0, end: float | None = None) -> str:
+def srt(timeline: dict, path: str, offset: float = 0.0, end: float | None = None, shift: float = 0.0) -> str:
+    """offset/end: chỉ lấy câu trong khoảng đó (Shorts), giờ tính từ offset. shift: dời mọi câu thêm chừng ấy giây
+    (đoạn mở đầu của kênh gắn trước video)."""
+    offset_ = offset - shift
     out, n = [], 0
     for s in timeline["sentences"]:
         if s["start"] < offset or (end is not None and s["end"] > end):
@@ -52,7 +55,7 @@ def srt(timeline: dict, path: str, offset: float = 0.0, end: float | None = None
         for b in blocks:
             d = dur * len(b) / total
             n += 1
-            out.append(f"{n}\n{ts(t - offset)} --> {ts(t + d - offset)}\n{b}\n")
+            out.append(f"{n}\n{ts(t - offset_)} --> {ts(t + d - offset_)}\n{b}\n")
             t += d
     with open(path, "w", encoding="utf-8-sig") as f:
         f.write("\n".join(out))
@@ -84,6 +87,9 @@ def youtube_txt(project, timeline: dict, path: str) -> str:
     lines = ["TIÊU ĐỀ (chọn một):"] + [f"- {t}" for t in titles] + ["", "MÔ TẢ:"]
     lines.append(yt.get("description") or project.data.get("summary", {}).get("one_line", "") or project.title)
     ch = chapters(project, timeline)
+    shift = float((project.data.get("outputs") or {}).get("intro_dur") or 0.0)
+    if ch and shift:
+        ch = [(0.0, ch[0][1])] + [(t + shift, n) for t, n in ch[1:]]
     if ch:
         lines += ["", "Mục lục:"] + [f"{clock(t)} {n}" for t, n in ch]
     cr = project.credits()
@@ -178,10 +184,18 @@ def thumbnail(project, cfg: dict, out: str, frame_path: str | None = None) -> st
     return out
 
 
+def _need_voice(project) -> None:
+    if not (project.data.get("voice") or {}).get("timeline"):
+        raise RuntimeError("Chưa có giọng đọc. Anh đọc giọng ở trang Giọng đọc trước, rồi mới xuất phụ đề, "
+                           "nguồn và gói CapCut.")
+
+
 def export_all(project, cfg: dict, out_dir: str, log=print) -> dict:
+    _need_voice(project)
     tl = project.render_plan(cfg)["timeline"]
     base = os.path.join(out_dir, "")
-    res = {"srt": srt(tl, base + "phu_de.srt"), "sources": sources_txt(project, base + "nguon.txt"),
+    shift = float((project.data.get("outputs") or {}).get("intro_dur") or 0.0)
+    res = {"srt": srt(tl, base + "phu_de.srt", shift=shift), "sources": sources_txt(project, base + "nguon.txt"),
            "youtube": youtube_txt(project, tl, base + "dang_youtube.txt")}
     try:
         res["thumb"] = thumbnail(project, cfg, base + "anh_bia.jpg")
@@ -198,6 +212,7 @@ def export_all(project, cfg: dict, out_dir: str, log=print) -> dict:
 
 def capcut(project, cfg: dict, out_dir: str, steps=None) -> str:
     """Gói để sửa tiếp trong CapCut: giọng đọc, nhạc nền riêng, phụ đề, ảnh, từng cảnh cắt sẵn từ video."""
+    _need_voice(project)
     d = os.path.join(out_dir, "CapCut")
     os.makedirs(d, exist_ok=True)
     tl = project.render_plan(cfg)["timeline"]
@@ -228,13 +243,15 @@ def capcut(project, cfg: dict, out_dir: str, steps=None) -> str:
         from .render.scene import scene_times
         pl = project.render_plan(cfg)
         times = scene_times(pl["scenes"], tl["sentences"], tl["duration"])
+        sh = float((project.data.get("outputs") or {}).get("intro_dur") or 0.0)
         for i, (a, b, _) in enumerate(times):
-            a0 = 0.0 if i == 0 else a
-            b0 = times[i + 1][0] if i + 1 < len(times) else None
+            a0 = 0.0 if i == 0 else a + sh
+            b0 = times[i + 1][0] + sh if i + 1 < len(times) else None
             args = [ffmpeg_bin(), "-y", "-loglevel", "error", "-ss", f"{a0:.3f}", "-i", video]
             if b0:
                 args += ["-t", f"{b0 - a0:.3f}"]
-            args += ["-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+            from .render.video import rate_cap
+            args += ["-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", *rate_cap(1920, 1080, 30),
                      os.path.join(clips, f"canh_{i + 1:02d}.mp4")]
             run(args)
     with open(os.path.join(d, "doc_truoc.txt"), "w", encoding="utf-8") as f:
