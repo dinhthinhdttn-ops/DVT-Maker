@@ -148,7 +148,7 @@ class SceneImage(QFrame):
         row.addWidget(button("Ảnh từ máy", "", self.from_disk))
         row.addWidget(button("Từ kho", "", self.from_lib))
         row.addWidget(button("AI vẽ", "Gold", self.ai))
-        row.addWidget(button("Đánh dấu chi tiết", "", self.mark, "Khoanh đỏ hoặc gạch chân một chỗ trên ảnh"))
+        row.addWidget(button("Đánh dấu", "", self.mark, "Khoanh đỏ, gạch chân hoặc zoom vào một chi tiết trên ảnh"))
         row.addWidget(button("Bỏ ảnh", "Danger", self.clear))
         row.addStretch(1)
         self.tag = label("", "Badge")

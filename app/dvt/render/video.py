@@ -153,3 +153,18 @@ def add_bookends(main: str, intro: str, outro: str, out_path: str, W: int, H: in
              "-movflags", "+faststart", out_path]
     run(args)
     return probe_duration(intro) if intro else 0.0
+
+
+def fix_loudness(path: str, target: float = -14.0, tol: float = 0.7) -> float | None:
+    """Đo độ to cả bài (LUFS); lệch quá tol thì chỉnh âm lượng (giữ nguyên hình, chặn đỉnh) cho đúng chuẩn.
+    Trả về độ to sau cùng."""
+    from ..audio.mix import loudness
+    cur = loudness(path)
+    if cur is None or abs(cur - target) <= tol:
+        return cur
+    tmp = path + ".loud.mp4"
+    run([ffmpeg_bin(), "-y", "-loglevel", "error", "-i", path, "-map", "0:v:0", "-map", "0:a:0", "-c:v", "copy",
+         "-af", f"volume={target - cur:.2f}dB,alimiter=limit=0.89:level=disabled", "-c:a", "aac", "-b:a", "192k",
+         "-ar", "48000", "-movflags", "+faststart", tmp])
+    os.replace(tmp, path)
+    return loudness(path)

@@ -312,7 +312,9 @@ class TimelinePage(Page):
         except Exception:  # noqa: BLE001
             pass
         th.addWidget(self.view, 3)
-        side = QVBoxLayout()
+        side_w = QWidget()
+        side = QVBoxLayout(side_w)
+        side.setContentsMargins(0, 0, 6, 0)
         self.ratio = QComboBox()
         self.ratio.addItem("Ngang 16:9 (YouTube)", "16x9")
         self.ratio.addItem("Dọc 9:16 (Shorts)", "9x16")
@@ -349,7 +351,13 @@ class TimelinePage(Page):
         self.info = label("", "Muted", True)
         side.addWidget(self.info)
         side.addStretch(1)
-        th.addLayout(side, 1)
+        side_scroll = QScrollArea()          # màn nhỏ: cột bên cuộn được, chữ không chồng lên nhau
+        side_scroll.setWidget(side_w)
+        side_scroll.setWidgetResizable(True)
+        side_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        side_scroll.setMinimumWidth(230)
+        side_scroll.setMaximumWidth(320)
+        th.addWidget(side_scroll, 1)
         split.addWidget(top)
 
         bottom = QWidget()

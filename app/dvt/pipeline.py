@@ -20,7 +20,7 @@ from .engines.runner import run_worker
 from .gemini.client import Gemini
 from .gemini.limiter import RateLimiter
 from .render import chunk
-from .render.video import add_bookends, concat_and_mux, ffmpeg_bin, grab_frame, run
+from .render.video import add_bookends, concat_and_mux, ffmpeg_bin, fix_loudness, grab_frame, run
 from .story import ai
 from .story import styles as S
 from .story.project import Project
@@ -539,10 +539,10 @@ class Steps:
                 self.p.data.setdefault("render_info", {})["intro_dur"] = 0.0
             self.p.data["outputs"]["video_" + ratio] = out
             try:
-                from .audio.mix import loudness
-                self.p.data.setdefault("render_info", {})["lufs_" + ratio] = loudness(out)
-            except Exception:  # noqa: BLE001
-                pass
+                self.prog("render", base + span * 0.98, "Chỉnh độ to chuẩn YouTube")
+                self.p.data.setdefault("render_info", {})["lufs_" + ratio] = fix_loudness(out, float(v.get("lufs", -14)))
+            except Exception as e:  # noqa: BLE001
+                self.log(f"Không đo được độ to: {e}")
             res[ratio] = out
             self.log(f"Xong video {ratio.replace('x', ':')}: {out}")
             for f in segs:
