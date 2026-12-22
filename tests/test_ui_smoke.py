@@ -26,4 +26,12 @@ def test_pages(root):
         assert w.stack.currentWidget() is w.pages[n]
     w.goto("script", {"scene": 0})
     app.processEvents()
+    # dự án đã dựng: số đo âm lượng, đoạn mở đầu, và một giá trị số lẫn trong outputs (bản cũ) không làm hỏng trang
+    p.data["outputs"].update({"video_16x9": os.path.join(str(root), "khong-co.mp4"), "lufs_16x9": -14.2})
+    p.data["render_info"] = {"lufs_16x9": -20.0, "intro_dur": 2.0}
+    p.save()
+    w.state.open(p)
+    for n in names:
+        w.goto(n, {})
+        app.processEvents()
     w.close()

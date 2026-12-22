@@ -87,7 +87,7 @@ def youtube_txt(project, timeline: dict, path: str) -> str:
     lines = ["TIÊU ĐỀ (chọn một):"] + [f"- {t}" for t in titles] + ["", "MÔ TẢ:"]
     lines.append(yt.get("description") or project.data.get("summary", {}).get("one_line", "") or project.title)
     ch = chapters(project, timeline)
-    shift = float((project.data.get("outputs") or {}).get("intro_dur") or 0.0)
+    shift = float((project.data.get("render_info") or {}).get("intro_dur") or 0.0)
     if ch and shift:
         ch = [(0.0, ch[0][1])] + [(t + shift, n) for t, n in ch[1:]]
     if ch:
@@ -194,7 +194,7 @@ def export_all(project, cfg: dict, out_dir: str, log=print) -> dict:
     _need_voice(project)
     tl = project.render_plan(cfg)["timeline"]
     base = os.path.join(out_dir, "")
-    shift = float((project.data.get("outputs") or {}).get("intro_dur") or 0.0)
+    shift = float((project.data.get("render_info") or {}).get("intro_dur") or 0.0)
     res = {"srt": srt(tl, base + "phu_de.srt", shift=shift), "sources": sources_txt(project, base + "nguon.txt"),
            "youtube": youtube_txt(project, tl, base + "dang_youtube.txt")}
     try:
@@ -243,7 +243,7 @@ def capcut(project, cfg: dict, out_dir: str, steps=None) -> str:
         from .render.scene import scene_times
         pl = project.render_plan(cfg)
         times = scene_times(pl["scenes"], tl["sentences"], tl["duration"])
-        sh = float((project.data.get("outputs") or {}).get("intro_dur") or 0.0)
+        sh = float((project.data.get("render_info") or {}).get("intro_dur") or 0.0)
         for i, (a, b, _) in enumerate(times):
             a0 = 0.0 if i == 0 else a + sh
             b0 = times[i + 1][0] + sh if i + 1 < len(times) else None

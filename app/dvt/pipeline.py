@@ -531,16 +531,16 @@ class Steps:
                 self.prog("render", base + span * 0.96, "Gắn đoạn mở đầu và đoạn kết của kênh")
                 W, H = (1920, 1080) if ratio == "16x9" else (1080, 1920)
                 W, H = int(W * scale) // 2 * 2, int(H * scale) // 2 * 2
-                self.p.data["outputs"]["intro_dur"] = add_bookends(
+                self.p.data.setdefault("render_info", {})["intro_dur"] = add_bookends(
                     body, intro, outro, out, W, H, int(pl["fps"]), int(v.get("crf", 20)), float(v.get("lufs", -14)))
                 os.remove(body)
             else:
                 concat_and_mux(segs, audio, out, loudnorm=False)
-                self.p.data["outputs"]["intro_dur"] = 0.0
+                self.p.data.setdefault("render_info", {})["intro_dur"] = 0.0
             self.p.data["outputs"]["video_" + ratio] = out
             try:
                 from .audio.mix import loudness
-                self.p.data["outputs"]["lufs_" + ratio] = loudness(out)
+                self.p.data.setdefault("render_info", {})["lufs_" + ratio] = loudness(out)
             except Exception:  # noqa: BLE001
                 pass
             res[ratio] = out

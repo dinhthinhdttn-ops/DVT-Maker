@@ -241,7 +241,7 @@ class ExportPage(Page):
                  "thumb": "Ảnh bìa", "youtube": "Chữ đăng YouTube", "sources": "Danh sách nguồn",
                  "capcut": "Gói CapCut", "draft": "Bản nháp"}
         for k, v in (self.p.data.get("outputs") or {}).items():
-            if v and os.path.exists(v):
+            if isinstance(v, str) and v and os.path.exists(v):
                 it = QListWidgetItem(f"{names.get(k, k)} — {os.path.basename(v)}")
                 it.setData(Qt.UserRole, v)
                 it.setToolTip(v)

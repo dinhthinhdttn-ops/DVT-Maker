@@ -87,7 +87,7 @@ def check(project, cfg: dict) -> list[dict]:
                         "text": f"Độ dài {tl['duration'] / 60:.1f} phút, mục tiêu {target / 60:.0f} phút",
                         "fix": "Thêm hoặc bớt cảnh"})
     target_lufs = float(cfg.get("video", {}).get("lufs", -14.0))
-    for k, v in (project.data.get("outputs") or {}).items():
+    for k, v in (project.data.get("render_info") or {}).items():
         if k.startswith("lufs_") and isinstance(v, (int, float)) and abs(v - target_lufs) > 1.5:
             out.append({"level": "warn", "scene": None, "k": None,
                         "text": f"Âm lượng bản {k[5:].replace('x', ':')} là {v:.1f} LUFS, chuẩn YouTube {target_lufs:g} LUFS",
