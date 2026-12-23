@@ -87,12 +87,22 @@ class Steps:
     def prog(self, stage, frac, text=""):
         self.h.progress(stage, max(0.0, min(1.0, frac)), text)
 
+    def use_gateway(self) -> bool:
+        return self.cfg["gemini"].get("provider") == "gateway"
+
     def gem(self) -> Gemini:
+        if self._gem is None and self.use_gateway():
+            from .gemini.gateway import GatewayGemini
+            gw = self.cfg.get("gateway") or {}
+            key = secure.decrypt(gw.get("key_enc", "")) if gw.get("key_enc") else ""
+            if not gw.get("url") or not key:
+                raise RuntimeError("Chưa cài AI Gateway. Anh vào Cài đặt, thẻ AI, nhập địa chỉ cổng và khoá gw.")
+            self._gem = GatewayGemini(gw["url"], key, log=self.log, cancelled=self.h.cancelled)
         if self._gem is None:
             g = self.cfg["gemini"]
             key = secure.decrypt(g.get("key_enc", "")) if g.get("key_enc") else os.environ.get("GEMINI_API_KEY", "")
             if not key:
-                raise RuntimeError("Chưa có khoá Gemini. Anh vào Cài đặt để dán khoá.")
+                raise RuntimeError("Chưa có khoá Gemini. Anh vào Cài đặt, thẻ AI, để dán khoá hoặc chọn AI Gateway.")
             lim = RateLimiter(os.path.join(paths.data_root(), "gemini_usage.json"), int(g.get("rpm", 10)),
                               int(g.get("rpd", 250)))
             self._gem = Gemini(key, lim, int(g.get("retries", 5)), float(g.get("backoff", 5)), log=self.log,
@@ -100,6 +110,10 @@ class Steps:
         return self._gem
 
     def model(self, kind="write") -> str:
+        if self.use_gateway():
+            # cổng không tự đổi model: dùng model anh chọn, để trống là model mặc định của cổng
+            self.gem().fallbacks = []
+            return (self.cfg.get("gateway") or {}).get("model", "") or ""
         g = self.cfg["gemini"]
         m = g.get("model_" + kind) or g.get("model_write")
         models = g.get("models") or []

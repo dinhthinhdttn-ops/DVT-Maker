@@ -20,7 +20,9 @@ DEFAULTS: dict = {
         "retries": 5,
         "backoff": 5,
         "search": True,               # let Gemini search the web for sources (Google Search grounding)
+        "provider": "gemini",         # gemini (khoá Gemini nhập trực tiếp) | gateway (cổng AI Gateway, khoá gw-…)
     },
+    "gateway": {"url": "", "key_enc": "", "model": "", "models": [], "default_model": ""},
     "content": {
         "mode": "case",               # case (Vụ án) | analysis (Phân tích)
         "minutes": 5,                 # 3 .. 10

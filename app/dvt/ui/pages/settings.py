@@ -106,8 +106,44 @@ class SettingsPage(Page):
         self.tabs = QTabWidget()
         self.lay.addWidget(self.tabs, 1)
 
-        # ---------------------------------------------------------- Gemini
+        # ---------------------------------------------------------- nhà cung cấp AI
         g = cfg["gemini"]
+        pc = Card("Nhà cung cấp AI", "Gemini: dán khoá Gemini của anh. AI Gateway: gọi Gemini qua cổng dùng chung "
+                                     "của anh bằng khoá gw riêng cho DVT Maker, không cần giữ khoá Gemini trên máy.")
+        self.provider = QComboBox()
+        self.provider.addItem("Gemini (nhập khoá trực tiếp)", "gemini")
+        self.provider.addItem("AI Gateway (cổng dùng chung, khoá gw-…)", "gateway")
+        self.provider.setCurrentIndex(max(0, self.provider.findData(g.get("provider", "gemini"))))
+        pc.lay.addWidget(field("Dùng", self.provider))
+        gw = cfg.setdefault("gateway", {})
+        self.gw_card = Card("AI Gateway", "Địa chỉ cổng lấy ở đầu trang quản lý cổng. Khoá gw tạo riêng cho DVT Maker "
+                                          "ở mục Phần mềm kết nối. Khoá được mã hoá bằng tài khoản Windows của anh.")
+        gg = FieldGrid(2)
+        self.gw_url = QLineEdit(gw.get("url", ""))
+        self.gw_url.setPlaceholderText("https://script.google.com/macros/s/…/exec")
+        gg.add(field("Địa chỉ cổng", self.gw_url))
+        self.gw_key = QLineEdit()
+        self.gw_key.setEchoMode(QLineEdit.Password)
+        self._gw_saved = decrypt(gw.get("key_enc", "")) if gw.get("key_enc") else ""
+        self._gw_placeholder()
+        gg.add(field("Khoá API (gw)", self.gw_key, "Để trống thì giữ khoá đã lưu."))
+        mw = QWidget()
+        mh = QHBoxLayout(mw)
+        mh.setContentsMargins(0, 0, 0, 0)
+        self.gw_model = QComboBox()
+        mh.addWidget(self.gw_model, 1)
+        mh.addWidget(button("Tải danh sách model", "", self.gw_models))
+        gg.add(field("Model", mw, "Để Mặc định của cổng: dùng model cổng đặt sẵn. Cổng không tự đổi model."))
+        self.gw_card.lay.addWidget(gg)
+        grow = QHBoxLayout()
+        grow.addWidget(button("Kiểm tra kết nối", "Gold", self.gw_health))
+        self.gw_state = label("", "Muted", True)
+        grow.addWidget(self.gw_state, 1)
+        self.gw_card.lay.addLayout(grow)
+        self._fill_gw_models(gw.get("models") or [], gw.get("default_model", ""))
+        self.provider.currentIndexChanged.connect(self._provider_changed)
+
+        # ---------------------------------------------------------- Gemini
         gc = Card("Khoá Gemini", "Lấy khoá miễn phí ở Google AI Studio (aistudio.google.com), mục Get API key. "
                                  "Khoá được mã hoá bằng tài khoản Windows của anh.")
         row = QHBoxLayout()
@@ -156,8 +192,10 @@ class SettingsPage(Page):
         lc.lay.addWidget(self.usage)
         self.usage_lbl = label("", "Muted")
         lc.lay.addWidget(self.usage_lbl)
-        self.tabs.addTab(_tab(gc, lc), "Gemini")
+        self.gem_cards = (gc, lc)
+        self.tabs.addTab(_tab(pc, self.gw_card, gc, lc), "AI")
         self._fill_models(g.get("models") or [])
+        self._provider_changed()
 
         # ---------------------------------------------------------- nội dung
         ct = cfg["content"]
@@ -312,6 +350,78 @@ class SettingsPage(Page):
         for r in self.rows:
             r.refresh()
 
+    # ------------------------------------------------------------ AI Gateway
+    def _provider_changed(self, *_):
+        gw = self.provider.currentData() == "gateway"
+        self.gw_card.setVisible(gw)
+        for c in self.gem_cards:
+            c.setVisible(not gw)
+
+    def _gw_placeholder(self):
+        from ...gemini.gateway import masked
+        self.gw_key.clear()
+        self.gw_key.setPlaceholderText(("Đã lưu: " + masked(self._gw_saved) + " · nhập khoá mới để thay")
+                                       if self._gw_saved else "gw-… (gw- và 64 ký tự)")
+
+    def _fill_gw_models(self, models, default=""):
+        cur = (self.state.cfg.get("gateway") or {}).get("model", "")
+        if self.gw_model.count():
+            cur = self.gw_model.currentData() or ""
+        self.gw_model.clear()
+        self.gw_model.addItem("Mặc định của cổng" + (f" ({default})" if default else ""), "")
+        for m in models:
+            self.gw_model.addItem(m["id"] + (f" · {m['name']}" if m.get("name") and m["name"] != m["id"] else ""),
+                                  m["id"])
+        if cur and self.gw_model.findData(cur) < 0:
+            self.gw_model.addItem(cur, cur)
+        self.gw_model.setCurrentIndex(max(0, self.gw_model.findData(cur)))
+
+    def _gw_client(self):
+        from ...gemini.gateway import GatewayGemini, valid_key
+        k = self.gw_key.text().strip() or self._gw_saved
+        if self.gw_key.text().strip() and not valid_key(k):
+            raise ValueError("Khoá gw phải có dạng gw- và 64 ký tự 0-9, a-f.")
+        return GatewayGemini(self.gw_url.text().strip(), k)
+
+    def _gw_run(self, fn, ok):
+        self.gw_state.setObjectName("Muted")
+        self.gw_state.setText("Đang hỏi cổng…")
+        self.gw_state.style().polish(self.gw_state)
+        try:
+            cli = self._gw_client()
+        except Exception as e:  # noqa: BLE001
+            self._gw_bad(str(e))
+            return
+        t = Bg(lambda: fn(cli), self)
+        t.done.connect(ok)
+        t.error.connect(self._gw_bad)
+        self._gt = t.start()
+
+    def _gw_bad(self, msg):
+        self.gw_state.setObjectName("Err")
+        self.gw_state.setText("✕ " + msg[:240])
+        self.gw_state.style().polish(self.gw_state)
+
+    def _gw_good(self, msg):
+        self.gw_state.setObjectName("Ok")
+        self.gw_state.setText("✓ " + msg)
+        self.gw_state.style().polish(self.gw_state)
+
+    def gw_health(self):
+        def ok(h):
+            self._gw_good(f"Kết nối được. Cổng có {h['alive']} khoá đang sống ({h['enabled']} khoá bật, "
+                          f"tổng {h['total']}).")
+        self._gw_run(lambda c: c.health(), ok)
+
+    def gw_models(self):
+        def ok(res):
+            models, default = res
+            gw = self.state.cfg.setdefault("gateway", {})
+            gw["models"], gw["default_model"] = models, default
+            self._fill_gw_models(models, default)
+            self._gw_good(f"Cổng có {len(models)} model" + (f", mặc định {default}." if default else "."))
+        self._gw_run(lambda c: (c.list_models(), c.default_model), ok)
+
     # ------------------------------------------------------------ Gemini
     def _fill_models(self, models):
         g = self.state.cfg["gemini"]
@@ -408,6 +518,26 @@ class SettingsPage(Page):
         g["search"] = self.search.isChecked()
         g["rpm"], g["rpd"] = self.rpm.value(), self.rpd.value()
         g["retries"], g["backoff"] = self.retries.value(), self.backoff.value()
+        g["provider"] = self.provider.currentData() or "gemini"
+        gw = cfg.setdefault("gateway", {})
+        from ...gemini.gateway import valid_key, valid_url
+        warn = []
+        url = self.gw_url.text().strip()
+        if url and not valid_url(url):
+            warn.append("Địa chỉ cổng phải bắt đầu bằng https:// (dạng https://script.google.com/macros/s/…/exec), "
+                        "chưa lưu địa chỉ này.")
+        else:
+            gw["url"] = url
+        newk = self.gw_key.text().strip()
+        if newk and not valid_key(newk):
+            warn.append("Khoá gw phải có dạng gw- và 64 ký tự 0-9, a-f, chưa lưu khoá này.")
+        elif newk:
+            gw["key_enc"] = encrypt(newk)
+            self._gw_saved = newk
+            self._gw_placeholder()
+        gw["model"] = self.gw_model.currentData() or ""
+        if g["provider"] == "gateway" and not (gw.get("url") and gw.get("key_enc")):
+            warn.append("Anh nhập đủ địa chỉ cổng và khoá gw để dùng AI Gateway.")
         ct = cfg["content"]
         ct["minutes"] = self.minutes.value()
         ct["mode"] = self.mode.currentData()
@@ -433,5 +563,7 @@ class SettingsPage(Page):
         out = self.out.text().strip()
         cfg["output_root"] = "" if out == paths.videos_dir() else out
         self.state.save_cfg()
+        if warn:
+            info(self, "AI Gateway", "\n".join(warn))
         self.saved.setText("✓ Đã lưu")
         QTimer.singleShot(3000, lambda: self.saved.setText(""))
