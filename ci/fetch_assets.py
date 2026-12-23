@@ -85,9 +85,16 @@ def fonts():
 
 
 def ffmpeg():
-    names = [x for x in release_assets("BtbN/FFmpeg-Builds")
-             if re.match(r"ffmpeg-n(\d+)\.(\d+)-latest-win64-gpl-[\d.]+\.zip$", x["name"])]
-    a = max(names, key=lambda x: tuple(int(v) for v in re.match(r"ffmpeg-n(\d+)\.(\d+)", x["name"]).groups()))
+    assets = release_assets("BtbN/FFmpeg-Builds")
+    pat = re.compile(r"ffmpeg-n([\d.]+)-latest-win64-gpl(?:-[\d.]+)?\.zip$")
+    names = [x for x in assets if pat.match(x["name"])]
+    if names:
+        a = max(names, key=lambda x: tuple(int(v) for v in pat.match(x["name"]).group(1).split(".") if v))
+    else:
+        alt = [x for x in assets if re.match(r"ffmpeg-master-latest-win64-gpl\.zip$", x["name"])]
+        if not alt:
+            raise SystemExit("ffmpeg: no win64 gpl zip in BtbN latest: " + ", ".join(x["name"] for x in assets))
+        a = alt[0]
     print("ffmpeg:", a["name"])
     z = zipfile.ZipFile(io.BytesIO(get(a["browser_download_url"])))
     dst = os.path.join(ROOT, "ffmpeg")
