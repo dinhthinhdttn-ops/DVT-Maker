@@ -85,15 +85,22 @@ def fonts():
 
 
 def ffmpeg():
-    assets = release_assets("BtbN/FFmpeg-Builds")
     pat = re.compile(r"ffmpeg-n([\d.]+)-latest-win64-gpl(?:-[\d.]+)?\.zip$")
-    names = [x for x in assets if pat.match(x["name"])]
+    master = re.compile(r"ffmpeg-(?:master-latest|N-\d+-g[0-9a-f]+)-win64-gpl\.zip$")
+    latest = release_assets("BtbN/FFmpeg-Builds")
+    pool = list(latest)
+    try:   # bản ổn định (n7.x, n8.x) có thể nằm ở các bản phát hành trước
+        for rel in json.loads(get("https://api.github.com/repos/BtbN/FFmpeg-Builds/releases?per_page=15")):
+            pool += rel.get("assets", [])
+    except Exception as e:  # noqa: BLE001
+        print("ffmpeg: release list failed:", e)
+    names = [x for x in pool if pat.match(x["name"])]
     if names:
         a = max(names, key=lambda x: tuple(int(v) for v in pat.match(x["name"]).group(1).split(".") if v))
     else:
-        alt = [x for x in assets if re.match(r"ffmpeg-master-latest-win64-gpl\.zip$", x["name"])]
+        alt = [x for x in latest if master.match(x["name"])] or [x for x in pool if master.match(x["name"])]
         if not alt:
-            raise SystemExit("ffmpeg: no win64 gpl zip in BtbN latest: " + ", ".join(x["name"] for x in assets))
+            raise SystemExit("ffmpeg: no win64 gpl zip in BtbN latest: " + ", ".join(x["name"] for x in latest))
         a = alt[0]
     print("ffmpeg:", a["name"])
     z = zipfile.ZipFile(io.BytesIO(get(a["browser_download_url"])))
