@@ -9,6 +9,8 @@ Tool Windows dựng video phim tài liệu điều tra, phân tích (vụ án c�
 5. **Timeline và bản nháp:** dựng nháp nhanh, sửa cảnh nào chỉ dựng lại cảnh đó.
 6. **Dựng và xuất:** 16:9, 9:16, Shorts 60 giây, phụ đề .srt, ảnh bìa, chữ đăng YouTube, danh sách nguồn, gói CapCut.
 
+Thêm ở bản 0.2.1: chọn AI Gateway (cổng dùng chung, khoá gw) thay cho khoá Gemini, ở Cài đặt, thẻ AI.
+
 Thêm ở bản 0.2.0: chữ Gemini hiện dần khi đang viết, mở bài nguồn để đối chiếu, ngày đăng bài, đánh dấu khoanh đỏ
 hoặc gạch chân chi tiết trên ảnh, nhắc bản quyền ảnh báo, tự phối mẫu riêng kèm video xem thử, đoạn mở đầu và đoạn kết
 của kênh, chọn đoạn Shorts trên timeline, kéo thả cảnh trên timeline, đo âm lượng chuẩn YouTube, phụ đề dọc to rõ,

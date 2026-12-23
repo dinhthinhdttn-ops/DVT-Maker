@@ -1,6 +1,6 @@
 ﻿; Inno Setup script. Built by CI: ISCC /DAppVersion=x.y.z /DSrc=<dist folder> installer\dvt.iss
 #ifndef AppVersion
-  #define AppVersion "0.2.0"
+  #define AppVersion "0.2.1"
 #endif
 #ifndef Src
   #define Src "..\dist\DVT Maker"
