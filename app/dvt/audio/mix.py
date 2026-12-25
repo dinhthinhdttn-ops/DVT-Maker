@@ -206,7 +206,16 @@ PROGS = {
     "sad": [[110.0, 164.81, 261.63], [87.31, 174.61, 261.63], [130.81, 196.0, 329.63], [98.0, 146.83, 246.94]],
     "explore": [[73.42, 110.0, 174.61], [65.41, 98.0, 164.81], [58.27, 87.31, 146.83], [65.41, 98.0, 155.56]],
     "news": [[65.41, 130.81, 196.0], [87.31, 130.81, 220.0], [98.0, 146.83, 246.94], [73.42, 146.83, 220.0]],
+    # Video thuyết minh
+    "trang_trong": [[65.41, 130.81, 164.81, 196.0], [87.31, 130.81, 174.61, 220.0], [98.0, 146.83, 196.0, 246.94],
+                    [65.41, 130.81, 164.81, 196.0]],
+    "tuoi_sang": [[98.0, 196.0, 246.94, 293.66], [130.81, 196.0, 261.63, 329.63], [110.0, 220.0, 261.63, 329.63],
+                  [87.31, 174.61, 220.0, 261.63]],
+    "cam_hung": [[73.42, 146.83, 220.0, 293.66], [58.27, 116.54, 174.61, 233.08], [87.31, 130.81, 174.61, 261.63],
+                 [65.41, 130.81, 196.0, 261.63]],
 }
+MOODS = {"tension": "Căng thẳng", "sad": "Buồn, lắng", "explore": "Khám phá", "news": "Tin tức",
+         "trang_trong": "Trang trọng", "tuoi_sang": "Tươi sáng", "cam_hung": "Truyền cảm hứng"}
 
 
 def build_music(plan, dur, rng, mood="tension"):
@@ -218,7 +227,8 @@ def build_music(plan, dur, rng, mood="tension"):
     prog = PROGS.get(mood, PROGS["tension"])
     bounds = list(starts) + [dur]
     xf = int(1.5 * SR)
-    cutoff = {"tension": 700, "sad": 1200, "explore": 1000, "news": 1600}.get(mood, 800)
+    cutoff = {"tension": 700, "sad": 1200, "explore": 1000, "news": 1600, "trang_trong": 1300, "tuoi_sang": 2200,
+              "cam_hung": 1800}.get(mood, 800)
     for i in range(nsc):
         a, b = bounds[i], bounds[i + 1]
         seg = chord_pad(prog[i % len(prog)], max(2.0, b - a + 1.5), rng, cutoff=cutoff)
@@ -283,6 +293,42 @@ def build_music(plan, dur, rng, mood="tension"):
                     add(perc, kick(rng, f0=85, amp=0.45), tt)
                 if k % 16 == 12:
                     add(perc, pluck(rng, 523.25, dur=0.8, amp=0.12), tt)
+            tt += beat / 2
+            k += 1
+    elif mood == "trang_trong":          # chậm, trống định âm nhẹ đầu mỗi nhịp lớn
+        beat = 60 / 66
+        tt, k = d0, 0
+        while tt < d1:
+            if free(tt):
+                if k % 4 == 0:
+                    add(perc, tom(rng, 58, dur=1.6, amp=0.42), tt)
+                prog_ = prog[(k // 8) % len(prog)]
+                add(perc, pluck(rng, prog_[2] * 2, dur=1.8, amp=0.10), tt + beat * 0.5)
+            tt += beat
+            k += 1
+    elif mood == "tuoi_sang":            # gảy đàn nhanh, sáng
+        beat = 60 / 104
+        tt, k = d0, 0
+        while tt < d1:
+            if free(tt):
+                ch = prog[(k // 16) % len(prog)]
+                add(perc, pluck(rng, ch[1 + k % 3] * 2, dur=0.5, amp=0.16), tt)
+                if k % 4 == 0:
+                    add(perc, kick(rng, f0=78, amp=0.32), tt)
+                if k % 2 == 1:
+                    add(perc, hat(rng, 0.07), tt)
+            tt += beat / 2
+            k += 1
+    elif mood == "cam_hung":             # tăng dần: rải hợp âm, trống chắc hơn về cuối
+        beat = 60 / 90
+        tt, k = d0, 0
+        while tt < d1:
+            if free(tt):
+                ch = prog[(k // 16) % len(prog)]
+                add(perc, pluck(rng, ch[k % 4] * 2, dur=0.7, amp=0.14), tt)
+                prog_k = (tt - d0) / max(1, d1 - d0)
+                if k % 4 == 0 or (prog_k > 0.5 and k % 2 == 0):
+                    add(perc, kick(rng, f0=86, amp=0.35 + 0.3 * prog_k), tt)
             tt += beat / 2
             k += 1
     ramp = np.clip((t - d0) / max(1, d1 - d0), 0, 1)

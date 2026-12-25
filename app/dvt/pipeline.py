@@ -25,6 +25,7 @@ from .story import ai
 from .story import styles as S
 from .story.project import Project
 from .text import normalize
+from .pipeline_media import MediaMixin
 
 
 class Stopped(Exception):
@@ -67,7 +68,7 @@ def sha(*parts) -> str:
     return hashlib.sha1("|".join(str(p) for p in parts).encode("utf-8")).hexdigest()[:16]
 
 
-class Steps:
+class Steps(MediaMixin):
     def __init__(self, project: Project, cfg: Optional[dict] = None, hooks: Optional[Hooks] = None):
         self.p = project
         self.cfg = cfg or C.load()
@@ -222,9 +223,10 @@ class Steps:
         return ai.youtube_text(self.gem(), self.model("fast"), self.p)
 
     # ------------------------------------------------------------ 3. giọng
-    def voice_key(self, spoken: str) -> str:
+    def voice_key(self, spoken: str, voice: str = "") -> str:
         t = self.cfg["tts"]
-        return sha(spoken, t.get("voice", ""), t.get("ref_audio", ""), t.get("speed", 1.0), "v1")
+        v = voice or t.get("voice", "")
+        return sha(spoken, v, "" if voice else t.get("ref_audio", ""), t.get("speed", 1.0), "v1")
 
     def ensure_model(self, key: str, stage: str):
         m = M.BY_KEY[key]
@@ -251,6 +253,8 @@ class Steps:
         if not sents:
             raise RuntimeError("Chưa có kịch bản.")
         if v.get("mode") == "import" and v.get("file"):
+            if v.get("srt") and os.path.exists(v["srt"]):
+                return self.import_srt(v["file"], v["srt"])
             return self.import_voice(v["file"])
         norm = normalize.Normalizer(self.cfg.get("user_dict") or {},
                                     "ngàn" if self.cfg["content"].get("number_style") == "ngan" else "nghìn")
@@ -260,16 +264,17 @@ class Steps:
         for i, s in enumerate(sents):
             spoken = norm.spoken(s["spoken"])
             said.append(spoken)
-            key = self.voice_key(spoken)
+            own = s.get("voice") or s.get("scene_voice") or ""     # giọng riêng của câu hoặc của cảnh
+            key = self.voice_key(spoken, own)
             out = os.path.join(vdir, f"{key}.wav")
             if not os.path.exists(out) or (only is not None and i in only):
                 v.setdefault("heard", {}).pop(key, None)      # đọc lại: Whisper nghe lại câu này
                 it = {"id": str(i), "text": spoken, "out": out}
-                vv = t.get("voice", "")
+                vv = own or t.get("voice", "")
                 if vv.startswith("clone:"):
                     ref = os.path.join(paths.voices_dir(), vv[6:], "sample.wav")
                     it["ref_audio"] = ref
-                elif t.get("ref_audio"):
+                elif t.get("ref_audio") and not own:
                     it["ref_audio"] = t["ref_audio"]
                 elif vv:
                     it["voice"] = vv
@@ -337,7 +342,9 @@ class Steps:
         # Whisper chỉ nghe câu mới đọc: câu cũ (cùng tệp giọng) lấy lại kết quả lần trước, nên đổi thứ tự cảnh
         # hay kéo dài khoảng nghỉ không phải nghe lại cả bài.
         cache = self.p.data["voice"].setdefault("heard", {})
-        keys = [self.voice_key(x) for x in said]
+        sents_ = self.p.sentences()
+        keys = [self.voice_key(x, (sents_[k].get("voice") or sents_[k].get("scene_voice") or "")
+                               if k < len(sents_) else "") for k, x in enumerate(said)]
         todo = [k for k in range(len(tl["sentences"])) if k < len(keys) and keys[k] not in cache]
         if todo:
             self.prog("voice", 0.92, f"Whisper nghe lại {len(todo)} câu")
@@ -363,6 +370,10 @@ class Steps:
 
     # ------------------------------------------------------------ 4. ảnh minh hoạ
     def images(self, only: Optional[list[str]] = None, force: bool = False) -> dict:
+        if self.p.engine == "media":      # Video thuyết minh dùng ảnh, video thật của anh, không vẽ ảnh AI
+            self.p.set_stage("images")
+            self.p.save()
+            return {"made": 0, "needed": 0}
         need = []
         for i, sc in enumerate(self.p.scenes):
             sid = sc.get("id", str(i))
@@ -411,6 +422,8 @@ class Steps:
         tl = self.p.data["voice"].get("timeline")
         if not tl:
             raise RuntimeError("Chưa có giọng đọc.")
+        if self.p.engine == "media":
+            self.prepare_media()
         pl = self.p.render_plan(self.cfg)
         if fps:
             pl["fps"] = fps
@@ -627,6 +640,18 @@ class Steps:
 
     # ------------------------------------------------------------ chạy nối tiếp
     def run_to_draft(self) -> None:
+        if self.p.engine == "media":
+            if not self.p.scenes:
+                if self.p.data.get("narration"):
+                    self.set_narration(self.p.data["narration"])
+                else:
+                    self.write_narration()
+            if not self.p.data["voice"].get("timeline"):
+                self.voice()
+            if not any(sc.get("shots") for sc in self.p.scenes) and (self.p.data.get("media") or {}).get("items"):
+                self.match_media()
+            self.draft()
+            return
         if not self.p.data.get("sources"):
             self.research()
         if not self.p.scenes:
@@ -672,6 +697,11 @@ def slug_of(p: Project) -> str:
 
 
 def default_mood(p: Project) -> str:
+    if p.engine == "media":
+        from .render.media.themes import get as get_theme
+        from .story import kinds as K
+        return get_theme(p.data.get("theme") or K.get(p.data.get("kind") or "").get("theme", "do_vang")).get(
+            "music") or "trang_trong"
     mode = p.data.get("mode", "case")
     tpl = p.data.get("template", "")
     if mode == "case":
