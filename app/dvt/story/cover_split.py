@@ -334,16 +334,15 @@ def split_lines_words(alpha: np.ndarray, regions: list[dict], seg: np.ndarray | 
 
 
 # ------------------------------------------------------------------ vá nền và lớp
-def _fill_part(img, m, blob, tel, out, rng):
-    """Vá một mảnh: tìm độ dịch (dx, dy) mà dải nền quanh mảnh khớp nhất, chép từ đó, bù lệch màu trung bình."""
+def _best_shift(img, m, blob, rng):
+    """Tìm độ dịch (dx, dy) mà dải nền quanh mảnh khớp nhất với chỗ chép. None nếu không có chỗ hợp."""
     H, W = m.shape
     ys, xs = np.where(blob)
     y, x, h, w = ys.min(), xs.min(), ys.max() - ys.min() + 1, xs.max() - xs.min() + 1
     band = cv2.dilate(blob.astype(np.uint8), np.ones((13, 13), np.uint8)).astype(bool) & ~(m > 0)
     by, bx = np.where(band)
     if len(by) < 20:
-        out[blob] = tel[blob]
-        return
+        return None
     sel = rng.choice(len(by), min(1500, len(by)), replace=False)
     by, bx = by[sel], bx[sel]
     ref = img[by, bx].astype(np.float32)
@@ -366,35 +365,50 @@ def _fill_part(img, m, blob, tel, out, rng):
                 best, bsc = (dx, dy), sc
     noise = float(ref.std()) + 1
     if best is None or bsc > (noise * 0.9) ** 2 + 60:
-        out[blob] = tel[blob]
-        return
-    dx, dy = best
-    off = (ref - img[by + dy, bx + dx].astype(np.float32)).mean(0)
-    out[ys, xs] = np.clip(img[ys + dy, xs + dx].astype(np.float32) + off, 0, 255).astype(np.uint8)
+        return None
+    return best
 
 
 def shift_fill(img: np.ndarray, mask: np.ndarray) -> np.ndarray:
-    """Vá vùng mask bằng cách chép nền từ một chỗ khác của chính ảnh (dịch một đoạn), chọn chỗ khớp nhất với
-    dải nền bao quanh. Vùng dài chia thành từng khúc để mỗi khúc tìm chỗ chép riêng (hợp nền hoa văn lặp,
-    ảnh phong cảnh). Chỗ không chép được thì vá trơn."""
-    out = img.copy()
+    """Vá vùng mask bằng cách chép nền từ chỗ khác của chính ảnh. Vùng dài chia thành từng khúc, mỗi khúc tìm
+    chỗ chép riêng (hợp nền hoa văn lặp, ảnh phong cảnh); khúc không có chỗ hợp thì vá trơn. Sau đó dán cả vùng
+    theo kiểu Poisson để màu nối liền với nền thật xung quanh."""
+    H, W = mask.shape
     m = (mask > 0).astype(np.uint8)
     n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(m, np.ones((15, 15), np.uint8)), 8)
     tel = cv2.inpaint(img, m * 255, 5, cv2.INPAINT_TELEA)
     rng = np.random.default_rng(2)
+    out = img.copy()
     for i in range(1, n):
         x, y, w, h = st[i, :4]
         blob = (lab == i) & (m > 0)
+        src = tel.copy()
         step = max(16, int(h * 1.5))
-        if w <= step * 1.5:
-            _fill_part(img, m, blob, tel, out, rng)
-            continue
-        for a in range(x, x + w, step):
-            part = blob.copy()
-            part[:, :a] = False
-            part[:, a + step:] = False
-            if part.any():
-                _fill_part(img, m, part, tel, out, rng)
+        parts = [blob] if w <= step * 1.5 else []
+        if not parts:
+            for a in range(x, x + w, step):
+                part = blob.copy()
+                part[:, :a] = False
+                part[:, a + step:] = False
+                if part.any():
+                    parts.append(part)
+        for part in parts:
+            sh = _best_shift(img, m, part, rng)
+            if sh is not None:
+                yy, xx = np.where(part)
+                src[yy, xx] = img[yy + sh[1], xx + sh[0]]
+        p = 4
+        X0, Y0, X1, Y1 = max(1, x - p), max(1, y - p), min(W - 1, x + w + p), min(H - 1, y + h + p)
+        msk = cv2.dilate(blob[Y0:Y1, X0:X1].astype(np.uint8) * 255, np.ones((5, 5), np.uint8))
+        msk[0, :] = msk[-1, :] = 0
+        msk[:, 0] = msk[:, -1] = 0
+        yy, xx = np.where(blob)
+        try:
+            cl = cv2.seamlessClone(np.ascontiguousarray(src[Y0:Y1, X0:X1]), img, msk,
+                                   ((X0 + X1) // 2, (Y0 + Y1) // 2), cv2.NORMAL_CLONE)
+            out[yy, xx] = cl[yy, xx]
+        except cv2.error:
+            out[yy, xx] = src[yy, xx]
     edge = cv2.dilate(m, np.ones((3, 3), np.uint8)) - cv2.erode(m, np.ones((3, 3), np.uint8))
     sm = cv2.GaussianBlur(out, (0, 0), 1.0)
     out[edge > 0] = sm[edge > 0]
