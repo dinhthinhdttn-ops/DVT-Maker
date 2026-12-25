@@ -559,6 +559,11 @@ def self_check(img, bg, layers, text_a) -> dict:
     mse = float((diff ** 2).mean())
     psnr = 99.0 if mse <= 1e-6 else float(10 * np.log10(255 ** 2 / mse))
     region = cv2.dilate((text_a > 0.05).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
+    textless = ~(cv2.dilate((text_a > 0.02).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0)
+    for L in layers:
+        if L.get("kind") in ("logo", "deco") and not L.get("off"):
+            x, y, w, h = L["box"]
+            textless[max(0, y):y + h, max(0, x):x + w] = False
     reg_err = float(diff[region].mean()) if region.any() else 0.0
     g = cv2.cvtColor(bg, cv2.COLOR_RGB2GRAY)
     go = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
@@ -577,6 +582,7 @@ def self_check(img, bg, layers, text_a) -> dict:
         X0, Y0, X1, Y1 = max(0, x0 - m), max(0, y0 - m), min(W, x1 + m), min(H, y1 + m)
         ringm = np.ones((Y1 - Y0, X1 - X0), bool)
         ringm[y0 - Y0:y1 - Y0, x0 - X0:x1 - X0] = False
+        ringm &= textless[Y0:Y1, X0:X1]          # vòng quanh từ: bỏ chỗ có chữ khác (chữ không phải hoa văn nền)
         e_in = float(hf[y0:y1, x0:x1].mean())
         e_ring = float(hfo[Y0:Y1, X0:X1][ringm].mean()) if ringm.any() else 0.0
         # vết: nền vá trong box gắt hơn hẳn nền quanh đó (còn nét chữ, bóng chữ)
@@ -594,6 +600,7 @@ def self_check(img, bg, layers, text_a) -> dict:
         X0, Y0, X1, Y1 = max(0, x0 - m), max(0, y0 - m), min(W, x1 + m), min(H, y1 + m)
         ringm = np.ones((Y1 - Y0, X1 - X0), bool)
         ringm[y0 - Y0:y1 - Y0, x0 - X0:x1 - X0] = False
+        ringm &= textless[Y0:Y1, X0:X1]          # vòng quanh từ: bỏ chỗ có chữ khác (chữ không phải hoa văn nền)
         rp = cv2.cvtColor(img[Y0:Y1, X0:X1], cv2.COLOR_RGB2LAB)[ringm].astype(np.float32)
         bp = cv2.cvtColor(bg[y0:y1, x0:x1], cv2.COLOR_RGB2LAB).reshape(-1, 3).astype(np.float32)
         if len(rp) < 30 or len(bp) < 30:

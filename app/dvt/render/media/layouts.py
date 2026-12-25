@@ -73,6 +73,11 @@ class Ctx:
         return [b for b in (self.sc.get("blocks") or []) if B.get(b.get("type", "")) is not None]
 
 
+def _first_item_time(b):
+    ts = [it.get("_t") for it in (b.get("items") or b.get("rows") or []) if isinstance(it, dict) and it.get("_t")]
+    return min(ts) if ts else None
+
+
 def _block_height(b, default):
     n = len(b.get("items") or b.get("rows") or [])
     if b.get("type") == "so_lieu":
@@ -119,13 +124,27 @@ def anh_khoi(c: Ctx, o, t):
         h = h2
         if not right:
             fx = k.W - k.px(97) - w
-    img = c.photo(w, h, t)
-    k.framed(o, img, fx + (-1 if right else 1) * k.px(140) * (1 - e), y, D.cl(e * 1.5))
-    if bl:
+    # khối hiện muộn (số đầu tiên còn lâu mới được đọc): ảnh chiếm cả hai ô trước, khối trượt vào khi sắp tới số
+    ta = c.A + 0.15
+    first = _first_item_time(bl[0]) if bl else None
+    grow = 0.0
+    if first is not None and first - 0.7 > c.A + 1.5:
+        ta = first - 0.7
+        grow = 1 - D.eo((t - ta) / 0.7)
+    if grow > 0.001:
+        full = (k.px(557) + (px - (fx + w) if right else fx - (px + k.px(557))))
+        w2 = int(w + full * grow)
+        fx2 = fx if right else fx - (w2 - w)
+        img = c.photo(w2, h, t)
+        k.framed(o, img, fx2 + (-1 if right else 1) * k.px(140) * (1 - e), y, D.cl(e * 1.5))
+    else:
+        img = c.photo(w, h, t)
+        k.framed(o, img, fx + (-1 if right else 1) * k.px(140) * (1 - e), y, D.cl(e * 1.5))
+    if bl and t >= ta:
         b = bl[0]
         ph = _block_height(b, 784) if b.get("type") == "so_lieu" else 784
         _, by, _, bh = c.g(0, 526 - ph / 2 + (14 if b.get("title") else 0), 0, ph)
-        B.draw(k, o, px, by, k.px(557), bh, b, t, c.A + 0.15)
+        B.draw(k, o, px, by, k.px(557), bh, b, t, ta)
 
 
 def ba_anh(c: Ctx, o, t):

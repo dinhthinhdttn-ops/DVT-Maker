@@ -1,12 +1,17 @@
 # PyInstaller spec: one folder build of the window app. Run from the repo root:  pyinstaller installer/dvt.spec
 import os
+import sys
 ROOT = os.path.abspath(".")
+sys.path.insert(0, os.path.join(ROOT, "app"))
+from PyInstaller.utils.hooks import collect_submodules  # noqa: E402
+# khối hình của Video thuyết minh nạp theo tên (importlib): khai báo để bản đóng gói có đủ
+MEDIA_BLOCKS = collect_submodules("dvt.render.media.blocks")
 a = Analysis(
     [os.path.join(ROOT, "app", "main.py")],
     pathex=[os.path.join(ROOT, "app")],
     datas=[(os.path.join(ROOT, "assets"), "assets"), (os.path.join(ROOT, "app", "workers"), "workers")],
     hiddenimports=["PySide6.QtMultimedia", "PySide6.QtMultimediaWidgets", "soundfile", "scipy.signal", "PySide6.QtSvg", "PySide6.QtNetwork", "docx", "pypdf", "tzdata",
-                   "dvt.selftest"],
+                   "dvt.selftest"] + MEDIA_BLOCKS,
     excludes=["tkinter", "torch", "matplotlib", "IPython", "pytest",
               "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.QtWebEngineQuick",
               "PySide6.Qt3DCore", "PySide6.Qt3DRender", "PySide6.QtQuick3D", "PySide6.QtCharts",

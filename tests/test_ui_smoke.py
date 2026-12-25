@@ -35,3 +35,54 @@ def test_pages(root):
         w.goto(n, {})
         app.processEvents()
     w.close()
+
+
+def test_media_pages(root):
+    """Video thuyết minh: mở mọi trang ở cỡ cửa sổ nhỏ nhất, mở màn sửa bìa với cả 3 cách."""
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    from dvt import config as C
+    from dvt import sample_media as SM
+    from dvt.pipeline import Hooks, Steps
+    from dvt.story.project import Project
+    from dvt.ui.cover_editor import CoverDialog
+    from dvt.ui.main_window import STEPS_MEDIA, TOOLS, MainWindow
+    from dvt.ui.pages.library import NewDialog
+    w = MainWindow(app)
+    w.resize(1060, 680)
+    w.show()
+    d = NewDialog(w, w.state.cfg)
+    d.engine.set_value("media")
+    app.processEvents()
+    assert d.values()["engine"] == "media"
+    d.close()
+    p = Project.create("Thử giao diện thuyết minh", "media", engine="media")
+    p.data.update({"kind": "tong_ket", "theme": "xanh_que"})
+    st = Steps(p, C.load(), Hooks())
+    st.set_narration(SM.NARRATION, use_ai=False)
+    SM.make_set(os.path.join(str(root), "set"), 6, 0)
+    st.add_media([os.path.join(str(root), "set")])
+    st.match_media(use_ai=False)
+    w.state.open(p)
+    for n in [s[0] for s in STEPS_MEDIA] + [t[0] for t in TOOLS]:
+        w.goto(n, {})
+        app.processEvents()
+        assert w.stack.currentWidget() is w.pages[n]
+    assert not w.btns["topic"].isVisible() and w.btns["narr"].isVisible()
+    w.goto("scenes", {"scene": 2})
+    app.processEvents()
+    w.pages["scenes"].save()
+    for m in ("mau", "nen", "boc"):
+        cd = CoverDialog(w, w.state, 0)
+        cd.method.set_value(m)
+        cd._method()
+        cd.show()
+        app.processEvents()
+        assert cd.result()["mode"] == m
+        cd.close()
+    old = Project.create("Dự án cũ", "analysis")       # dự án Điều tra và phân tích vẫn mở với các bước cũ
+    w.state.open(old)
+    app.processEvents()
+    assert w.btns["topic"].isVisible() and not w.btns["narr"].isVisible()
+    w.close()

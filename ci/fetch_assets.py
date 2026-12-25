@@ -1,7 +1,8 @@
 """Fetch what the Windows build bundles but the repo does not keep (run on the CI runner).
 
 python ci/fetch_assets.py
-  assets/fonts/   Inter (UI), Playwrite VN and Patrick Hand (hand-written text) + their licences
+  assets/fonts/   Inter (UI), Playwrite VN and Patrick Hand (hand-written text), Montserrat and Lora
+                  (Video thuyết minh) + their licences
   ffmpeg/         ffmpeg.exe, ffprobe.exe (BtbN static GPL build, newest stable branch) + licence
   python/         a standalone CPython 3.11 the app uses to create the engine venvs
 """
@@ -61,6 +62,19 @@ def fonts():
     open(os.path.join(FONTS, "PlaywriteVN-OFL.txt"), "wb").write(get(gf + "playwritevn/OFL.txt"))
     open(os.path.join(FONTS, "PatrickHand-Regular.ttf"), "wb").write(get(gf + "patrickhand/PatrickHand-Regular.ttf"))
     open(os.path.join(FONTS, "PatrickHand-OFL.txt"), "wb").write(get(gf + "patrickhand/OFL.txt"))
+    # Video thuyết minh: Montserrat (headings, numbers) and Lora (serif) at fixed weights, with full Vietnamese
+    for folder, fname, fam, weights in (
+            ("montserrat", "Montserrat%5Bwght%5D.ttf", "Montserrat",
+             (("Regular", 400), ("SemiBold", 600), ("Bold", 700), ("ExtraBold", 800))),
+            ("lora", "Lora%5Bwght%5D.ttf", "Lora", (("Regular", 400), ("SemiBold", 600), ("Bold", 700)))):
+        data = get(gf + folder + "/" + fname)
+        for wname, wv in weights:
+            inst = instancer.instantiateVariableFont(TTFont(io.BytesIO(data)), {"wght": wv})
+            inst.save(os.path.join(FONTS, f"{fam}-{wname}.ttf"))
+        open(os.path.join(FONTS, fam + "-OFL.txt"), "wb").write(get(gf + folder + "/OFL.txt"))
+    for n in ("Montserrat-ExtraBold.ttf", "Lora-Bold.ttf"):
+        cm = TTFont(os.path.join(FONTS, n)).getBestCmap()
+        assert all(ord(c) in cm for c in "ỮẶỸữặỹĐđ"), n
     # symbols and line-style emoji for the button icons, so they never depend on the PC's own fonts
     for folder, fname, out in (("notoemoji", "NotoEmoji%5Bwght%5D.ttf", "NotoEmoji-Regular.ttf"),
                                ("notosanssymbols", "NotoSansSymbols%5Bwght%5D.ttf", "NotoSansSymbols-Regular.ttf"),
