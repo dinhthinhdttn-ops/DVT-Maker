@@ -423,9 +423,9 @@ class Steps:
         return path
 
     def scene_ranges(self, pl: dict) -> list[tuple[int, int]]:
-        from .render.scene import scene_times
+        from .render.factory import scene_ranges_sec
         fps = pl["fps"]
-        times = scene_times(pl["scenes"], pl["timeline"]["sentences"], pl["timeline"]["duration"])
+        times = scene_ranges_sec(pl)
         total = chunk.total_frames(pl)
         starts = [0] + [int(round(t[0] * fps)) for t in times[1:]]
         ends = starts[1:] + [total]
@@ -441,14 +441,16 @@ class Steps:
         prev = self.p.data.setdefault("previews", {}).setdefault(ratio, {})
         ranges = self.scene_ranges(pl)
         global_key = sha(json.dumps([pl["timeline"]["duration"], pl.get("brand"), pl.get("subtitles"),
-                                     pl["seed"], pl["tone"]], ensure_ascii=False))
+                                     pl["seed"], pl["tone"], pl.get("engine"), pl.get("theme"),
+                                     pl.get("theme_data"), pl.get("engine_version")], ensure_ascii=False,
+                                    sort_keys=True))
         jobs, keys = [], []
         for i, (f0, f1) in enumerate(ranges):
             sc = pl["scenes"][i]
             nb = [pl["scenes"][j] for j in (i - 1, i + 1) if 0 <= j < len(pl["scenes"])]
             k = sha(global_key, f0, f1, json.dumps([sc, nb], ensure_ascii=False, sort_keys=True),
                     json.dumps([s for s in pl["timeline"]["sentences"] if s["scene"] == i], ensure_ascii=False),
-                    os.path.getmtime(sc["image"]) if sc.get("image") and os.path.exists(sc["image"]) else 0)
+                    *media_mtimes([sc] + nb))
             out = os.path.join(ddir, f"scene_{i:03d}_{k}.mp4")
             keys.append(out)
             if not os.path.exists(out):
@@ -499,8 +501,8 @@ class Steps:
         return int(self.cfg["video"].get("workers") or 0) or chunk.auto_workers()
 
     def mix_audio(self, pl: dict, ratio: str, out: str, lufs=None) -> str:
-        from .render.scene import Renderer
-        r = Renderer(pl, ratio, scale=0.25, cache_dir=self.p.sub("cache", "tex"))
+        from .render.factory import make_renderer
+        r = make_renderer(pl, ratio, scale=0.25, cache_dir=self.p.sub("cache", "tex"))
         ap = r.audio_plan()
         v = self.cfg["video"]
         music = v.get("music", "builtin")
@@ -524,15 +526,13 @@ class Steps:
             pl = self.plan(ratio)
             plan_path = self.write_plan(pl, f"final_{ratio}.json")
             seg_dir = self.p.sub("work", "seg_" + ratio)
-            for f in os.listdir(seg_dir):
-                os.remove(os.path.join(seg_dir, f))
             base, span = n / len(ratios), 1 / len(ratios)
             segs = chunk.render_parallel(
                 plan_path, ratio, seg_dir, scale=scale, workers=self.workers(), cache=self.p.sub("cache", "tex"),
                 crf=int(v.get("crf", 20)), preview=os.path.join(self.p.sub("work"), "live.jpg"),
                 progress=lambda a, b, _b=base, _s=span, _r=ratio: self.prog(
                     "render", _b + _s * 0.9 * a / b, f"Khung {_r.replace('x', ':')}: {a}/{b}"),
-                should_stop=self.h.cancelled)
+                should_stop=self.h.cancelled, log=self.log)
             self.prog("render", base + span * 0.92, "Trộn âm thanh")
             audio = self.mix_audio(pl, ratio, os.path.join(self.p.sub("work"), f"mix_{ratio}.wav"))
             out = os.path.join(outd, f"{self.p.data.get('slug') or slug_of(self.p)}_{ratio}.mp4")
@@ -559,11 +559,6 @@ class Steps:
                 self.log(f"Không đo được độ to: {e}")
             res[ratio] = out
             self.log(f"Xong video {ratio.replace('x', ':')}: {out}")
-            for f in segs:
-                try:
-                    os.remove(f)
-                except OSError:
-                    pass
         if shorts if shorts is not None else (self.p.data.get("shorts", v.get("shorts", False))):
             res["shorts"] = self.shorts(scale)
         self.p.set_stage("render")
@@ -640,6 +635,19 @@ class Steps:
             self.voice()
         self.images()
         self.draft()
+
+
+def media_mtimes(scenes: list[dict]) -> list:
+    """Ngày sửa của mọi ảnh, video dùng trong các cảnh (bàn hồ sơ: một ảnh; thuyết minh: danh sách shots)."""
+    out = []
+    for sc in scenes:
+        paths_ = [sc.get("image")] + [s.get("path") for s in sc.get("shots") or []]
+        for b in sc.get("blocks") or []:
+            paths_.append(b.get("image"))
+        for x in paths_:
+            if x and os.path.exists(x):
+                out.append(round(os.path.getmtime(x), 2))
+    return out
 
 
 def has_photo_slot(sc: dict) -> bool:

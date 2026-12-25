@@ -37,14 +37,14 @@ class Project:
 
     # ------------------------------------------------------------ tạo / mở / lưu
     @classmethod
-    def create(cls, title: str, mode: str = "case", root: str | None = None) -> "Project":
+    def create(cls, title: str, mode: str = "case", root: str | None = None, engine: str = "desk") -> "Project":
         root = root or paths.projects_dir()
         pid = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:4]
         folder = os.path.join(root, pid + "-" + slug(title, 30))
         os.makedirs(folder, exist_ok=True)
         data = {
             "id": pid, "version": 1, "created": time.time(), "updated": time.time(),
-            "title": title, "mode": mode, "topic": title,
+            "title": title, "mode": mode, "topic": title, "engine": engine,
             "minutes": 5, "template": "", "tone": "night_lamp",
             "inputs": {"links": [], "files": [], "notes": ""},
             "sources": [], "summary": {}, "script": None,
@@ -120,6 +120,20 @@ class Project:
         return p
 
     @property
+    def engine(self) -> str:
+        """desk: Điều tra và phân tích (bàn hồ sơ). media: Video thuyết minh. Dự án cũ không có trường này là desk."""
+        return "media" if self.data.get("engine") == "media" else "desk"
+
+    def asset_path(self, ref: str | None) -> str | None:
+        """Đường dẫn tệp của một tư liệu theo mã (Video thuyết minh)."""
+        if not ref:
+            return None
+        it = (self.data.get("media") or {}).get("items", {}).get(str(ref))
+        if it:
+            return it.get("path")
+        return ref if os.path.exists(str(ref)) else None
+
+    @property
     def title(self) -> str:
         return self.data.get("title", "")
 
@@ -150,7 +164,8 @@ class Project:
                     sc["say"][k] = s
                 out.append({"scene": i, "k": k, "display": s["display"], "spoken": s.get("spoken") or s["display"],
                             "keywords": s.get("keywords", []), "sources": s.get("sources", []),
-                            "id": f"{sc.get('id', i)}-{k}"})
+                            "id": s.get("id") or f"{sc.get('id', i)}-{k}", "voice": s.get("voice", ""),
+                            "scene_voice": sc.get("voice", "")})
         return out
 
     def source(self, sid: str) -> dict | None:
@@ -200,6 +215,9 @@ class Project:
             "footer": "Nội dung tổng hợp từ các nguồn công khai."}
 
     def render_plan(self, cfg: dict, timeline: dict | None = None, brand: dict | None = None) -> dict:
+        if self.engine == "media":
+            from .media_plan import media_render_plan
+            return media_render_plan(self, cfg, timeline, brand)
         tl = copy.deepcopy(timeline or self.data["voice"]["timeline"])
         sents = self.sentences()
         for s, src in zip(tl["sentences"], sents):

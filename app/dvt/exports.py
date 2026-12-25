@@ -140,7 +140,7 @@ def _font(px: int):
 
 def thumbnail(project, cfg: dict, out: str, frame_path: str | None = None) -> str:
     """Ảnh bìa 1280×720: khung hình đẹp nhất của cảnh kịch tính + chữ lớn viền đen, nhãn đỏ."""
-    from .render.scene import Renderer
+    from .render.factory import make_renderer
     pl = project.render_plan(cfg)
     if frame_path and os.path.exists(frame_path):
         bg = Image.open(frame_path).convert("RGB").resize((1280, 720))
@@ -150,7 +150,7 @@ def thumbnail(project, cfg: dict, out: str, frame_path: str | None = None) -> st
         pl["brand"] = dict(pl.get("brand") or {}, logo="")
         for sc in pl["scenes"]:
             sc["hit"] = False
-        r = Renderer(pl, "16x9", scale=2 / 3, cache_dir=project.sub("cache", "tex"))
+        r = make_renderer(pl, "16x9", scale=2 / 3, cache_dir=project.sub("cache", "tex"))
         g = r.groups[max(0, idx)]
         t = g["start"] + min(2.5, max(0.5, (g["end"] - g["start"]) * 0.6))
         bg = Image.fromarray(r.frame(t))
@@ -220,9 +220,9 @@ def capcut(project, cfg: dict, out_dir: str, steps=None) -> str:
     srt(tl, os.path.join(d, "02_phu_de.srt"))
     if steps is not None:
         from .audio import mix as AM
-        from .render.scene import Renderer
+        from .render.factory import make_renderer
         pl = project.render_plan(cfg)
-        ap = Renderer(pl, "16x9", scale=0.25, cache_dir=project.sub("cache", "tex")).audio_plan()
+        ap = make_renderer(pl, "16x9", scale=0.25, cache_dir=project.sub("cache", "tex")).audio_plan()
         silent = os.path.join(project.sub("work"), "silence.wav")
         import numpy as np
         import soundfile as sf
@@ -236,15 +236,20 @@ def capcut(project, cfg: dict, out_dir: str, steps=None) -> str:
     for sid, im in (project.data.get("images") or {}).items():
         if im.get("path") and os.path.exists(im["path"]):
             shutil.copy2(im["path"], os.path.join(imgs, f"canh_{sid}{os.path.splitext(im['path'])[1]}"))
+    for i, sc in enumerate(project.scenes):          # Video thuyết minh: mọi ảnh, video của từng cảnh
+        for k, sh_ in enumerate(sc.get("shots") or []):
+            src = project.asset_path(sh_.get("src")) if hasattr(project, "asset_path") else None
+            if src and os.path.exists(src):
+                shutil.copy2(src, os.path.join(imgs, f"canh_{i + 1:02d}_{k + 1}{os.path.splitext(src)[1]}"))
     video = project.data["outputs"].get("video_16x9")
     if video and os.path.exists(video):
         clips = os.path.join(d, "canh")
         os.makedirs(clips, exist_ok=True)
-        from .render.scene import scene_times
+        from .render.factory import scene_ranges_sec
         pl = project.render_plan(cfg)
-        times = scene_times(pl["scenes"], tl["sentences"], tl["duration"])
+        times = scene_ranges_sec(pl)
         sh = float((project.data.get("render_info") or {}).get("intro_dur") or 0.0)
-        for i, (a, b, _) in enumerate(times):
+        for i, (a, b) in enumerate(times):
             a0 = 0.0 if i == 0 else a + sh
             b0 = times[i + 1][0] + sh if i + 1 < len(times) else None
             args = [ffmpeg_bin(), "-y", "-loglevel", "error", "-ss", f"{a0:.3f}", "-i", video]

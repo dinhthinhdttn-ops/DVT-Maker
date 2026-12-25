@@ -31,13 +31,14 @@ def render_chunk(job_path: str) -> int:
         except OSError:
             sys.stdout = open(os.devnull, "w")
     from PIL import Image
-    from .scene import Renderer
+    from .factory import make_renderer
     job = json.load(open(job_path, encoding="utf-8"))
     plan = json.load(open(job["plan"], encoding="utf-8"))
-    r = Renderer(plan, job["ratio"], scale=job.get("scale", 1.0), cache_dir=job.get("cache"))
+    r = make_renderer(plan, job["ratio"], scale=job.get("scale", 1.0), cache_dir=job.get("cache"))
     fps = r.fps
     f0, f1 = job["f0"], job["f1"]
-    w = FrameWriter(job["out"], r.W, r.H, fps, crf=job.get("crf", 20), preset=job.get("preset", "veryfast"),
+    part = job["out"] + ".part.mp4"     # ghi ra tệp tạm, xong mới đổi tên: dừng giữa chừng không để lại đoạn dở
+    w = FrameWriter(part, r.W, r.H, fps, crf=job.get("crf", 20), preset=job.get("preset", "veryfast"),
                     threads=job.get("ff_threads", 1))
     last_prev = 0.0
     try:
@@ -54,15 +55,19 @@ def render_chunk(job_path: str) -> int:
                     pass
             print(f"F {n}", flush=True)
         w.close()
+        os.replace(part, job["out"])
     except BaseException:
         w.abort()
+        try:
+            os.remove(part)
+        except OSError:
+            pass
         raise
     print("DONE", flush=True)
     return 0
 
 
 def total_frames(plan: dict) -> int:
-    from .scene import Renderer  # noqa: F401  (chỉ để cùng cách tính)
     dur = float(plan["timeline"]["duration"])
     if (plan.get("credits") or {}).get("sections"):
         dur += float(plan.get("credits_dur", 0.0))
@@ -130,36 +135,91 @@ def run_jobs(jobs: list[dict], workers: int, progress=None, should_stop=None, on
         raise
 
 
+SEG_SEC = 20.0          # bản đẹp chia đoạn khoảng 20 giây: dừng rồi chạy tiếp, sửa một cảnh chỉ dựng lại đoạn của nó
+VERSION = "seg2"
+
+
+def segment_bounds(a: int, b: int, fps: int, workers: int) -> list[tuple[int, int]]:
+    n = b - a
+    step = int(SEG_SEC * fps)
+    if n < step * max(1, workers):       # video ngắn: chia đều cho đủ tiến trình
+        step = max(int(fps * 2), int(math.ceil(n / max(1, workers))))
+    out, f = [], a
+    while f < b:
+        out.append((f, min(b, f + step)))
+        f += step
+    return out
+
+
+def _mtime(p) -> float:
+    try:
+        return round(os.path.getmtime(p), 2)
+    except (OSError, TypeError):
+        return 0.0
+
+
+def segment_key(plan: dict, ratio: str, scale: float, crf: int, preset: str, f0: int, f1: int) -> str:
+    """Khoá của một đoạn: chỉ đổi khi những gì hiện trong đoạn đó đổi."""
+    import hashlib
+    from .factory import engine_of
+    common = [VERSION, ratio, round(scale, 4), crf, preset, f0, f1, plan.get("fps")]
+    if engine_of(plan) == "media":
+        from .media.timing import segment_fingerprint
+        body = segment_fingerprint(plan, f0 / plan["fps"], f1 / plan["fps"])
+    else:
+        # bàn hồ sơ: máy quay bay qua cả bài, nên đổi bất cứ đâu là dựng lại (vẫn chạy tiếp được khi dừng)
+        body = [plan, [_mtime(sc.get("image")) for sc in plan.get("scenes", [])]]
+    raw = json.dumps([common, body], ensure_ascii=False, sort_keys=True, default=str)
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:14]
+
+
 def render_parallel(plan_path: str, ratio: str, out_dir: str, scale: float = 1.0, workers: int = 0,
                     cache: str | None = None, crf: int = 20, preset: str = "veryfast", preview: str | None = None,
                     progress=None, should_stop=None, frame_range: tuple[int, int] | None = None,
-                    prefix: str = "seg") -> list[str]:
-    """Chia đều khung hình cho nhiều tiến trình; trả về danh sách đoạn mp4 theo thứ tự."""
+                    prefix: str = "seg", log=None) -> list[str]:
+    """Chia khung hình thành đoạn khoảng 20 giây, dựng song song; đoạn đã có (cùng khoá) thì giữ lại.
+    Trả về danh sách đoạn mp4 theo thứ tự. Đoạn cũ không còn dùng thì xoá sau khi dựng xong."""
     plan = json.load(open(plan_path, encoding="utf-8"))
     total = total_frames(plan)
     a, b = frame_range or (0, total)
-    n = b - a
     workers = workers or auto_workers()
-    workers = max(1, min(workers, max(1, n // 60)))
     os.makedirs(out_dir, exist_ok=True)
-    step = int(math.ceil(n / workers))
-    jobs = []
-    for k in range(workers):
-        f0, f1 = a + k * step, min(b, a + (k + 1) * step)
-        if f0 < f1:
-            jobs.append({"plan": plan_path, "ratio": ratio, "scale": scale, "cache": cache, "f0": f0, "f1": f1,
-                         "out": os.path.join(out_dir, f"{prefix}_{k:02d}.mp4"), "crf": crf, "preset": preset,
-                         "preview": preview if k == 0 else None})
-    if cache:
-        warm(plan, ratio, cache)
-    run_jobs(jobs, workers, progress, should_stop)
-    return [j["out"] for j in jobs]
+    fps = int(plan.get("fps", 30))
+    outs, jobs, kept_frames = [], [], 0
+    for k, (f0, f1) in enumerate(segment_bounds(a, b, fps, workers)):
+        key = segment_key(plan, ratio, scale, crf, preset, f0, f1)
+        out = os.path.join(out_dir, f"{prefix}_{f0:07d}_{key}.mp4")
+        outs.append(out)
+        if os.path.exists(out) and os.path.getsize(out) > 0:
+            kept_frames += f1 - f0
+            continue
+        jobs.append({"plan": plan_path, "ratio": ratio, "scale": scale, "cache": cache, "f0": f0, "f1": f1,
+                     "out": out, "crf": crf, "preset": preset, "preview": preview if not jobs else None})
+    if log:
+        kept = len(outs) - len(jobs)
+        log(f"Dựng {len(jobs)}/{len(outs)} đoạn" + (f", giữ {kept} đoạn đã có" if kept else ""))
+    if jobs:
+        if cache:
+            warm(plan, ratio, cache)
+        run_jobs(jobs, workers, (lambda x, y: progress(kept_frames + x, kept_frames + y)) if progress else None,
+                 should_stop)
+    elif progress:
+        progress(1, 1)
+    keep = set(outs)
+    for f in os.listdir(out_dir):
+        fp = os.path.join(out_dir, f)
+        if f.startswith(prefix + "_") and fp not in keep:
+            try:
+                os.remove(fp)
+            except OSError:
+                pass
+    return outs
 
 
 def warm(plan: dict, ratio: str, cache: str) -> None:
-    """Vẽ sẵn ảnh đạo cụ vào bộ đệm một lần, để các tiến trình con không cùng vẽ lại."""
-    from .scene import Renderer
-    Renderer(plan, ratio, scale=0.25, cache_dir=cache)
+    """Vẽ sẵn phần tĩnh vào bộ đệm một lần, để các tiến trình con không cùng vẽ lại."""
+    from .factory import warm as fw
+    fw(plan, ratio, cache)
 
 
 def auto_workers() -> int:
