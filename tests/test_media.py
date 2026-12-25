@@ -196,3 +196,37 @@ def test_cover_split_plain(tmp_path):
     assert hoi["box"][3] > lo["box"][3]
     cv = CS.retype(res)
     assert cv["mode"] == "nen" and len(cv["lines"]) == 2
+
+
+def test_all_blocks_render():
+    from dvt.render.media import blocks as B
+    from dvt.render.media.renderer import MediaRenderer
+    from dvt.render.media.themes import get
+    names = [n for n in B.NAMES if B.get(n) is not None]
+    assert "ban_do" not in B.available()          # bản đồ ẩn tới khi có dữ liệu đủ Hoàng Sa, Trường Sa
+    sents = [{"id": f"s{i}", "scene": i, "text": "câu", "start": 0.5 + 4 * i, "end": 3.5 + 4 * i}
+             for i in range(len(names))]
+    scenes = [{"id": f"c{i}", "layout": "khoi", "say": [{"id": f"s{i}", "display": "câu"}],
+               "blocks": [dict(B.get(n).SAMPLE)]} for i, n in enumerate(names)]
+    for th, ratio in (("phan_tich_toi", "16x9"), ("giay_sang", "9x16")):
+        plan = {"engine": "media", "theme": th, "theme_data": get(th), "fps": 25, "scenes": scenes,
+                "timeline": {"duration": 4.0 * len(names) + 1, "sentences": sents}, "brand": {}, "credits": {}}
+        r = MediaRenderer(plan, ratio, scale=0.2)
+        for i in range(len(names)):
+            for dt in (1.0, 2.9):
+                assert r.frame(4 * i + dt).mean() > 3
+
+
+def test_number_parse_and_chart_rule():
+    from dvt.render.media.blocks.common import num_of
+    assert num_of("129.100.000 đồng") == 129100000 and num_of("12,5%") == 12.5 and num_of("14/14 xóm") == 14
+    from dvt.story import kinds as K
+    from dvt.story import narration as N
+    txt = ("SỐ HỘ NGHÈO\nPHẦN I. CHUNG\nNăm 2022 xã có 86 hộ nghèo. Năm 2023 còn 64 hộ nghèo. "
+           "Năm 2024 còn 41 hộ nghèo, và năm 2025 chỉ còn 23 hộ nghèo.")
+    sc, _ = N.build_scenes(N.parse(txt), K.get("so_lieu_xu_huong"), True)
+    ch = [b for s in sc for b in s.get("blocks") or [] if b["type"] == "bieu_do_cot"]
+    assert ch and [it["label"] for it in ch[0]["items"]] == ["2022", "2023", "2024", "2025"]
+    assert N.check_numbers(sc) == []
+    sc2, _ = N.build_scenes(N.parse(txt), K.get("tong_ket"), True)
+    assert not any(b["type"] == "bieu_do_cot" for s in sc2 for b in s.get("blocks") or [])

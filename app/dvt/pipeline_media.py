@@ -83,9 +83,10 @@ class MediaMixin:
                 from .render.media import blocks as B
                 from .render.media.layouts import ORDER
                 self.prog("script", 0.3, "AI gợi ý chia cảnh (chỉ số thứ tự câu)")
-                ans = self.gem().generate(self.model("fast"), [{"text": N.ai_prompt(scenes, kind, ORDER, B.available())}],
+                blocks = [b for b in B.available() if b in set(kind.get("blocks") or []) | {"so_lieu", "danh_sach", "bang"}]
+                ans = self.gem().generate(self.model("fast"), [{"text": N.ai_prompt(scenes, kind, ORDER, blocks)}],
                                           schema=N.AI_SCHEMA, temperature=0.3, max_tokens=16384)
-                got = N.apply_ai(scenes, ans or {}, ORDER, B.available())
+                got = N.apply_ai(scenes, ans or {}, ORDER, blocks)
                 if got:
                     scenes, how = got, "AI gợi ý"
                 else:

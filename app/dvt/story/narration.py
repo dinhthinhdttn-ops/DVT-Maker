@@ -180,7 +180,12 @@ def numbers_in(sentence: str) -> list[dict]:
         if s.find(value) < 0:
             value = raw
         if out and value in out[-1]["label"]:
-            continue                 # "101 suất quà trị giá 72.700.000 đồng": số sau là một phần nhãn số trước
+            pl = out[-1]["label"]
+            head = pl[:pl.find(value)].strip()
+            if re.search(r"(trị giá|tương đương|gồm|tổng|tức|bằng)\s*$", head.lower()):
+                continue             # "101 suất quà trị giá 72.700.000 đồng": số sau là một phần nhãn số trước
+            out[-1]["label"] = head.rstrip(" ,;") if head and head.lower() not in ("lên", "xuống", "còn", "đến", "tới")\
+                else " ".join(re.split(r"[,.;:]", s[:int(out[-1]["pos"] * len(s))])[-1].split()[-6:])
         out.append({"value": value, "label": label, "pos": round(a / max(1, len(s)), 3)})
     return out
 
@@ -198,6 +203,19 @@ def list_items(sentence: str) -> list[str]:
 
 
 # ------------------------------------------------------------------ dựng cảnh bằng quy tắc
+def _year_label(s_: dict, x: dict) -> str:
+    """Nhãn cho cột biểu đồ: năm gần nhất đứng trước con số trong câu, không có thì nhãn thường."""
+    txt = s_["display"]
+    a = int(x["pos"] * len(txt))
+    ys = [m for m in re.finditer(r"(?:năm|Năm)\s+((?:19|20)\d\d)", txt) if m.start() < a]
+    return ys[-1].group(1) if ys else x["label"]
+
+
+def _same_unit(nums) -> bool:
+    units = [re.sub(r"^[\d.,/%\s]+", "", x["value"]).strip().lower() for _, x in nums]
+    return len(set(units)) == 1 and all(re.search(r"\d", x["value"]) for _, x in nums)
+
+
 def roman_to_int(s: str) -> int:
     vals = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}
     tot, prev = 0, 0
@@ -246,10 +264,15 @@ def build_scenes(doc: dict, kind: dict, read_headings: bool = True) -> tuple[lis
             last_layout = "bia"
         for para in part["paras"]:
             groups, cur = [], []
-            for s in para:
+            chart = "bieu_do_cot" in (kind.get("blocks") or [])
+            for si, s in enumerate(para):
                 cur.append(s)
                 nums = sum(len(numbers_in(x)) for x in cur)
                 if len(cur) >= 2 and (nums >= 2 or len(cur) >= 3 or sum(len(x) for x in cur) > 260):
+                    nxt = para[si + 1] if si + 1 < len(para) else ""
+                    if chart and nxt and len(cur) < 4 and numbers_in(nxt) and \
+                            _same_unit([(None, x) for y in cur + [nxt] for x in numbers_in(y)]):
+                        continue      # chuỗi số cùng đơn vị (qua các năm): giữ chung một cảnh để vẽ biểu đồ
                     groups.append(cur)
                     cur = []
             if cur:
@@ -267,9 +290,19 @@ def build_scenes(doc: dict, kind: dict, read_headings: bool = True) -> tuple[lis
                     sc["layout"] = "anh_khoi"
                     s_, items = lst
                     k = len(items)
-                    sc["blocks"] = [{"type": "danh_sach", "items": [
+                    kb = kind.get("blocks") or []
+                    lt = next((x for x in kb if x in ("quy_trinh", "danh_sach", "dong_thoi_gian")), "danh_sach")
+                    lt = "danh_sach" if lt == "dong_thoi_gian" else lt
+                    if lt == "quy_trinh" and k > 6:
+                        lt = "danh_sach"
+                    sc["blocks"] = [{"type": lt, "items": [
                         {"text": it, "at": [s_["id"], round(0.25 + 0.7 * j / max(1, k), 3)], "from": s_["id"]}
                         for j, it in enumerate(items)]}]
+                elif len(nums) >= 3 and "bieu_do_cot" in (kind.get("blocks") or []) and _same_unit(nums):
+                    sc["layout"] = "khoi"           # cùng một đơn vị (hộ, tấn, %): so trên biểu đồ cột
+                    sc["blocks"] = [{"type": "bieu_do_cot", "items": [
+                        {"value": x["value"], "label": _year_label(s_, x), "at": [s_["id"], x["pos"]], "from": s_["id"]}
+                        for s_, x in nums[:7]]}]
                 elif len(nums) >= 3 and len(nums) <= 3 and last_layout != "ba_anh":
                     sc["layout"] = "ba_anh"
                     sc["blocks"] = [{"type": "so_lieu", "items": [
@@ -399,6 +432,17 @@ def apply_ai(scenes: list[dict], ans: dict, layouts: list[str], blocks: list[str
                 sc["blocks"] = [{"type": "danh_sach", "items": [{"text": z["value"] + (" " + z["label"] if z["label"]
                                                                                         else ""), "at": z["at"],
                                                                  "from": z["from"]} for z in items]}]
+            elif bt in ("bieu_do_cot", "bieu_do_duong", "bieu_do_tron", "xep_hang", "pheu", "cham_diem"):
+                sc["blocks"] = [{"type": bt, "items": items[:8]}]
+            elif bt == "dong_thoi_gian":
+                sc["blocks"] = [{"type": bt, "items": [{"label": z["value"], "text": z["label"], "at": z["at"],
+                                                        "from": z["from"]} for z in items[:6]]}]
+            elif bt in ("quy_trinh", "nhan_qua", "uu_nhuoc"):
+                sc["blocks"] = [{"type": bt, "items": [{"text": (z["value"] + " " + z["label"]).strip(), "at": z["at"],
+                                                        "from": z["from"]} for z in items[:6]]}]
+            elif bt == "so_sanh" and len(items) >= 2:
+                sc["blocks"] = [{"type": bt, "items": [{"title": z["label"], "value": z["value"], "at": z["at"],
+                                                        "from": z["from"]} for z in items[:2]]}]
             else:
                 sc["blocks"] = [{"type": "so_lieu", "items": items[:6]}]
         elif lay in ("anh_khoi", "ba_anh", "ba_anh_doc", "khoi"):

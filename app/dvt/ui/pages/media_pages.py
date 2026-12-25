@@ -18,6 +18,15 @@ from ..base import Page, ask, button, info, label
 from ..widgets import ChipGroup, FieldGrid, FlowLayout, field, scroll_page
 
 TEXT_FILTER = "Lời bình (*.docx *.txt *.md)"
+# cột sửa được của từng loại khối (khoá trong dữ liệu, tên cột)
+SCHEMA = {
+    "danh_sach": [("text", "Chữ")], "quy_trinh": [("text", "Bước")], "so_do_quan_he": [("text", "Ô")],
+    "uu_nhuoc": [("text", "Chữ"), ("kind", "uu hoặc nhuoc")],
+    "nhan_qua": [("text", "Chữ"), ("role", "nguyen_nhan hoặc ket_qua")],
+    "dong_thoi_gian": [("label", "Mốc"), ("text", "Sự việc")],
+    "so_sanh": [("title", "Bên"), ("value", "Số"), ("label", "Ghi chú")],
+    "hoi_dap": [("q", "Hỏi"), ("a", "Đáp")], "trich_dan": [("text", "Lời trích"), ("who", "Người nói")],
+}
 
 
 def read_docx(path: str) -> str:
@@ -89,6 +98,13 @@ class NarrationPage(Page):
             ov.addWidget(w)
         grid.add(opts)
         v.addWidget(grid)
+        cr = QHBoxLayout()
+        cr.addWidget(button("Lưu loại nội dung của tôi…", "", self.save_kind,
+                            "Lưu loại đang chọn kèm quy tắc, mẫu, phụ đề của anh thành loại riêng, dùng lại về sau"))
+        cr.addWidget(button("Mẫu giao diện của tôi…", "", self.save_theme,
+                            "Tạo mẫu riêng từ mẫu đang chọn: đổi màu nhấn, màu nền, kiểu chữ"))
+        cr.addStretch(1)
+        v.addLayout(cr)
         self.kind_desc = label("", "Muted", True)
         v.addWidget(self.kind_desc)
         self.theme_pic = QLabel()
@@ -207,6 +223,37 @@ class NarrationPage(Page):
         except Exception as e:  # noqa: BLE001
             self.theme_pic.setText("Không xem trước được mẫu: " + str(e)[:100])
 
+    def save_kind(self):
+        d = KindDialog(self, self.kind.currentData() or "tong_ket", self.theme.currentData() or "do_vang",
+                       self.subs.isChecked())
+        if d.exec() == QDialog.Accepted and d.key:
+            self.kind.blockSignals(True)
+            self.kind.clear()
+            nk = kind_combo(d.key)
+            for i in range(nk.count()):
+                self.kind.addItem(nk.itemText(i), nk.itemData(i))
+                if nk.itemData(i) is None:
+                    self.kind.model().item(i).setEnabled(False)
+            self.kind.setCurrentIndex(max(1, self.kind.findData(d.key)))
+            self.kind.blockSignals(False)
+            self._set("kind", d.key)
+            self._kind_desc()
+
+    def save_theme(self):
+        d = ThemeDialog(self, self.theme.currentData() or "do_vang")
+        if d.exec() == QDialog.Accepted and d.key:
+            from ..media_preview import theme_frames
+            theme_frames.cache_clear()
+            self.theme.blockSignals(True)
+            self.theme.clear()
+            nt = theme_combo(d.key)
+            for i in range(nt.count()):
+                self.theme.addItem(nt.itemText(i), nt.itemData(i))
+            self.theme.setCurrentIndex(max(0, self.theme.findData(d.key)))
+            self.theme.blockSignals(False)
+            self._set("theme", d.key)
+            self._theme_pic()
+
     def _start(self, *_):
         idea = self.start.value() == "idea"
         self.stk.setCurrentIndex(1 if idea else 0)
@@ -269,6 +316,145 @@ class NarrationPage(Page):
         if self.start.value() == "idea" and self.p.data.get("narration"):
             self.text.setPlainText(self.p.data["narration"])
         self.result.setText(t)
+
+
+class KindDialog(QDialog):
+    """Loại nội dung riêng của anh: dựa trên một loại có sẵn, đổi tên, quy tắc viết, mẫu, phụ đề."""
+
+    def __init__(self, parent, base: str, theme: str, subs: bool):
+        super().__init__(parent)
+        self.setWindowTitle("Loại nội dung của tôi")
+        self.setMinimumWidth(520)
+        self.key = ""
+        b = K.get(base)
+        v = QVBoxLayout(self)
+        self.name = QLineEdit(("Bản của tôi: " + b["label"]) if not b.get("custom") else b["label"])
+        v.addWidget(field("Tên loại", self.name))
+        self.desc = QPlainTextEdit(b.get("desc", ""))
+        self.desc.setFixedHeight(60)
+        v.addWidget(field("Mô tả ngắn", self.desc))
+        self.rules = QPlainTextEdit(b.get("rules", ""))
+        self.rules.setFixedHeight(90)
+        v.addWidget(field("Quy tắc cho AI khi viết, chia cảnh", self.rules))
+        self.parts = QLineEdit(", ".join(b.get("parts") or []))
+        v.addWidget(field("Các phần gợi ý (cách nhau bằng dấu phẩy)", self.parts))
+        self.th = theme_combo(theme)
+        v.addWidget(field("Mẫu giao diện mặc định", self.th))
+        self.subs = QCheckBox("Có phụ đề")
+        self.subs.setChecked(subs)
+        v.addWidget(self.subs)
+        self.base = base
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.button(QDialogButtonBox.Ok).setText("Lưu loại")
+        bb.button(QDialogButtonBox.Cancel).setText("Huỷ")
+        bb.accepted.connect(self._ok)
+        bb.rejected.connect(self.reject)
+        v.addWidget(bb)
+
+    def _ok(self):
+        import unicodedata
+        name = self.name.text().strip()
+        if not name:
+            return
+        slug = unicodedata.normalize("NFD", name.replace("đ", "d").replace("Đ", "D"))
+        slug = "rieng_" + "".join(c for c in slug if unicodedata.category(c) != "Mn")
+        data = dict(K.get(self.base), label=name, desc=self.desc.toPlainText().strip(),
+                    rules=self.rules.toPlainText().strip(),
+                    parts=[x.strip() for x in self.parts.text().split(",") if x.strip()],
+                    theme=self.th.currentData() or "do_vang", subtitles=self.subs.isChecked())
+        data.pop("custom", None)
+        self.key = K.save_custom(slug, data)
+        self.accept()
+
+
+class ThemeDialog(QDialog):
+    """Mẫu giao diện riêng: chép từ một mẫu có sẵn, đổi màu nhấn, màu nền, kiểu chữ tiêu đề; xem trước ngay."""
+
+    def __init__(self, parent, base: str):
+        super().__init__(parent)
+        from ...render.media import themes as T
+        self.setWindowTitle("Mẫu giao diện của tôi")
+        self.setMinimumWidth(620)
+        self.key = ""
+        self.base_key = base
+        bt = T.get(base)
+        self.base_name = bt.get("base") or base if bt.get("custom") else base
+        v = QVBoxLayout(self)
+        self.name = QLineEdit("Mẫu của tôi: " + bt.get("label", base))
+        v.addWidget(field("Tên mẫu", self.name))
+        row = QHBoxLayout()
+        self.accent = bt.get("accent", "#ffd45a")
+        bg = bt.get("bg") or {}
+        self.c1, self.c2 = bg.get("c1", "#222222"), bg.get("c2", "#000000")
+        self.b_acc = button("Màu nhấn", "", lambda: self._pick("accent"))
+        self.b_c1 = button("Màu nền giữa", "", lambda: self._pick("c1"))
+        self.b_c2 = button("Màu nền viền", "", lambda: self._pick("c2"))
+        for b in (self.b_acc, self.b_c1, self.b_c2):
+            row.addWidget(b)
+        v.addLayout(row)
+        self.fam = QComboBox()
+        for k, t in (("montserrat", "Montserrat (đậm, hiện đại)"), ("lora", "Lora (có chân, trang trọng)"),
+                     ("inter", "Inter (gọn)"), ("hand", "Chữ tay")):
+            self.fam.addItem(t, k)
+        self.fam.setCurrentIndex(max(0, self.fam.findData((bt.get("font") or {}).get("head", "montserrat"))))
+        self.fam.activated.connect(lambda _: self._preview())
+        v.addWidget(field("Kiểu chữ tiêu đề, con số", self.fam))
+        self.pic = QLabel()
+        self.pic.setFixedHeight(140)
+        v.addWidget(self.pic)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.button(QDialogButtonBox.Ok).setText("Lưu mẫu")
+        bb.button(QDialogButtonBox.Cancel).setText("Huỷ")
+        bb.accepted.connect(self._ok)
+        bb.rejected.connect(self.reject)
+        v.addWidget(bb)
+        self._sync()
+        self._preview()
+
+    def _sync(self):
+        for b, c in ((self.b_acc, self.accent), (self.b_c1, self.c1), (self.b_c2, self.c2)):
+            b.setStyleSheet(f"background:{c}; color:#000;")
+
+    def _pick(self, which):
+        from PySide6.QtWidgets import QColorDialog
+        cur = {"accent": self.accent, "c1": self.c1, "c2": self.c2}[which]
+        c = QColorDialog.getColor(QColor(cur), self)
+        if c.isValid():
+            setattr(self, which, c.name())
+            self._sync()
+            self._preview()
+
+    def changes(self) -> dict:
+        from ...render.media import themes as T
+        bt = T.get(self.base_key)
+        bg = dict(bt.get("bg") or {}, c1=self.c1, c2=self.c2)
+        font = dict(bt.get("font") or {}, head=self.fam.currentData())
+        return {"accent": self.accent, "bg": bg, "font": font}
+
+    def _preview(self):
+        import numpy as np
+        from ...render.media import themes as T
+        from ...render.media.renderer import MediaRenderer
+        from ..media_preview import sample_plan, to_pixmap
+        try:
+            plan = sample_plan(self.base_key)
+            plan["theme_data"] = T.merge(T.get(self.base_key), self.changes())
+            r = MediaRenderer(plan, "16x9", scale=0.2)
+            self.pic.setPixmap(to_pixmap(np.hstack([r.frame(2.95), r.frame(6.6)])))
+        except Exception as e:  # noqa: BLE001
+            self.pic.setText("Không xem trước được: " + str(e)[:100])
+
+    def _ok(self):
+        import unicodedata
+        from ...render.media import themes as T
+        name = self.name.text().strip()
+        if not name:
+            return
+        slug = unicodedata.normalize("NFD", name.replace("đ", "d").replace("Đ", "D"))
+        slug = "rieng_" + "".join(c for c in slug if unicodedata.category(c) != "Mn")
+        base = T.get(self.base_key).get("base") or self.base_key
+        self.key = T.save_custom(slug, name, base, self.changes())
+        self.accept()
 
 
 # ====================================================================== 2. Cảnh và bìa
@@ -410,31 +596,35 @@ class ScenesPage(Page):
         self._check()
         self.prev.clear()
 
+    def _schema(self, t):
+        return SCHEMA.get(t, [("value", "Số"), ("label", "Nhãn")])
+
     def _fill_table(self, b):
         t = b.get("type", "")
         say_ids = [s.get("id") for s in (self.p.scenes[self.cur].get("say") or [])]
-        if t == "danh_sach":
-            heads, rows = ["Chữ", "Câu nguồn"], [[it.get("text", "")] for it in b.get("items") or []]
-            items = b.get("items") or []
-        elif t == "bang":
-            heads = ["Các ô (cách nhau bằng |)", "Câu nguồn"]
+        if t == "bang":
+            sch = [("cells", "Các ô (cách nhau bằng |)")]
             items = b.get("rows") or []
-            rows = [[" | ".join(it.get("cells") or [])] for it in items]
         else:
-            heads, items = ["Số", "Nhãn", "Câu nguồn"], b.get("items") or []
-            rows = [[it.get("value", ""), it.get("label", "")] for it in items]
+            sch = self._schema(t)
+            items = b.get("items") or []
+        heads = [h for _, h in sch] + ["Câu nguồn"]
         self.table.clear()
         self.table.setColumnCount(len(heads))
         self.table.setHorizontalHeaderLabels(heads)
-        self.table.setRowCount(len(rows))
-        for r, (cells, it) in enumerate(zip(rows, items)):
-            for c, val in enumerate(cells):
+        self.table.setRowCount(len(items))
+        for r, it in enumerate(items):
+            for c, (key, _) in enumerate(sch):
+                val = " | ".join(it.get("cells") or []) if key == "cells" else it.get(key, "")
                 self.table.setItem(r, c, QTableWidgetItem(str(val)))
             fr = it.get("from")
             k = say_ids.index(fr) + 1 if fr in say_ids else ""
             self.table.setItem(r, len(heads) - 1, QTableWidgetItem(str(k) if k else (str(fr) if fr else "")))
         self.table.resizeColumnsToContents()
         self.cols_box.setVisible(t == "bang")
+        fixed = t in ("phong_to", "san_dau")
+        self.table.setEnabled(not fixed)
+        self.table.setToolTip("Khối này giữ theo gợi ý, chưa sửa trong bảng được" if fixed else "")
 
     def _btype_changed(self):
         self._fill_table({"type": self.btype.currentData() or ""})
@@ -489,6 +679,7 @@ class ScenesPage(Page):
                 b["title"] = self.btitle.text().strip()
             n = self.table.columnCount()
             its = []
+            sch = [("cells", "")] if t == "bang" else self._schema(t)
             for r in range(self.table.rowCount()):
                 src = self._cell(r, n - 1)
                 fr = None
@@ -496,15 +687,16 @@ class ScenesPage(Page):
                     fr = say[int(src) - 1]["id"]
                 elif src:
                     fr = src
-                if t == "danh_sach":
-                    it = {"text": self._cell(r, 0)}
-                elif t == "bang":
-                    it = {"cells": [x.strip() for x in self._cell(r, 0).split("|")]}
-                else:
-                    it = {"value": self._cell(r, 0), "label": self._cell(r, 1)}
-                if not any(str(x).strip() for x in it.values() if not isinstance(x, list)) and t != "bang":
-                    continue
                 o = olds[r] if r < len(olds) else {}
+                it = {k: v for k, v in o.items() if k not in [x for x, _ in sch] + ["from", "at"]}
+                for c, (key, _) in enumerate(sch):
+                    val = self._cell(r, c)
+                    if key == "cells":
+                        it["cells"] = [x.strip() for x in val.split("|")]
+                    elif val:
+                        it[key] = val
+                if not any(str(it.get(k, "")).strip() for k, _ in sch if k != "cells") and t != "bang":
+                    continue
                 if fr:
                     it["from"] = fr
                     it["at"] = o.get("at") if o.get("from") == fr and o.get("at") else [fr, round(0.15 + 0.15 * (r % 4), 2)]

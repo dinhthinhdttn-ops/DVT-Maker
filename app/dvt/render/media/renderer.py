@@ -57,7 +57,11 @@ class MediaRenderer:
         self.subs = []
         if self.subtitles:
             from ..scene import split_for_subs
+            cover_ids = {str(x.get("id")) for sc in plan.get("scenes") or [] if sc.get("layout") in ("bia", "ket")
+                         for x in sc.get("say") or []}
             for s in plan["timeline"]["sentences"]:
+                if str(s.get("id")) in cover_ids:
+                    continue          # bìa đã có chữ to, không cần phụ đề lặp lại
                 for txt, a, b in split_for_subs(s.get("text", ""), s["start"], s["end"],
                                                 84 if ratio == "16x9" else 40):
                     self.subs.append((a, b, txt, s.get("keywords") or []))
@@ -107,11 +111,14 @@ class MediaRenderer:
                 sh["_t"] = a + (b - a) * k / max(1, len(sc["shots"]))
         last = max(a + 0.4, b - 1.8)      # số cuối trong cảnh cần ít nhất 1,8 giây trước khi chuyển cảnh
         for bl in sc.get("blocks") or []:
-            for key in ("items", "rows", "steps", "points"):
+            for key in ("items", "rows", "steps", "points", "moves"):
                 for it in bl.get(key) or []:
                     if isinstance(it, dict) and it.get("at") is not None:
                         v = resolve(it.get("at"), self.idx, None)
                         it["_t"] = None if v is None else min(max(v, a + 0.3), last)
+                    if isinstance(it, dict) and it.get("at2") is not None:      # lúc hiện câu trả lời (hỏi đáp)
+                        v = resolve(it.get("at2"), self.idx, None)
+                        it["_t2"] = None if v is None else min(max(v, a + 0.6), last)
 
     def _transitions(self):
         tr = self.theme.get("transitions") or {}

@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import importlib
 
-NAMES = ["so_lieu", "danh_sach", "bang"]
+NAMES = ["so_lieu", "danh_sach", "bang", "bieu_do_cot", "bieu_do_duong", "bieu_do_tron", "xep_hang", "so_sanh",
+         "quy_trinh", "nhan_qua", "uu_nhuoc", "cham_diem", "hoi_dap", "trich_dan", "dong_thoi_gian", "phong_to",
+         "pheu", "so_do_quan_he", "san_dau", "ban_do"]
 _mods: dict = {}
 
 
