@@ -65,6 +65,17 @@ def media_render_plan(project, cfg: dict, timeline: dict | None = None, brand: d
     return plan
 
 
+def resolve_shot(project, sh: dict) -> dict:
+    """Cho xem trước: gắn đường dẫn tệp vào một cảnh quay; video thì dùng ảnh đại diện (không cần chuẩn bị)."""
+    it = ((project.data.get("media") or {}).get("items") or {}).get(str(sh.get("src")))
+    if it and it.get("path"):
+        if it["type"] == "video":
+            sh.update({"path": it.get("thumb") or it["path"], "type": "image"})
+        else:
+            sh.update({"path": it["path"], "type": "image"})
+    return sh
+
+
 def proxy_key(sh: dict) -> str:
     return f"{sh.get('src')}@{float(sh.get('in', 0)):.2f}"
 

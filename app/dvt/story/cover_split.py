@@ -67,6 +67,11 @@ def find_text_regions(img: np.ndarray, max_regions: int = 8) -> list[dict]:
             rows.append(list(b))
     out = []
     for x, y, w, h in rows:
+        if w < h * 1.8:          # khối gần vuông: logo, huy hiệu (dòng chữ thì dài hơn hẳn chiều cao)
+            m = int(max(w, h) * 0.2)
+            out.append({"kind": "logo", "box": [int(max(0, x - m)), int(max(0, y - m)), int(min(W, w + 2 * m)),
+                                                int(min(H, h + 2 * m))], "score": float(w * h)})
+            continue
         m = int(h * 0.3)
         out.append({"kind": "text", "box": [int(max(0, x - m // 2)), int(max(0, y - m)), int(min(W, w + m)),
                                             int(min(H - max(0, y - m), h + 2 * m))], "score": float(w * h)})
@@ -494,7 +499,16 @@ def split(path: str, regions: list[dict], out_dir: str) -> dict:
     for r in texts:
         x, y, w, h = r["box"]
         text_near[max(0, y):y + h, max(0, x):x + w] = 1
-    text_a = diff_alpha(img, bg, (near > 0) * text_near)
+    # lớp chữ chỉ lấy sát nét chữ (đủ viền, bóng), không kéo theo mảng hoa văn nền chỗ vá khác bìa gốc
+    tight = np.zeros((H, W), np.uint8)
+    for r in texts:
+        x, y, w, h = r["box"]
+        rr = max(2, int(min(w, h) * 0.1))
+        sub = np.zeros((H, W), np.uint8)
+        sub[max(0, y):y + h, max(0, x):x + w] = (text_core[max(0, y):y + h, max(0, x):x + w] > 0.3)
+        tight = np.maximum(tight, cv2.dilate(sub, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * rr + 1,) * 2)))
+    soft = cv2.GaussianBlur(tight.astype(np.float32), (0, 0), 1.5)
+    text_a = diff_alpha(img, bg, (near > 0) * text_near) * np.clip(soft * 1.6, 0, 1)
     layers = []
     words = split_lines_words(text_a, texts, text_core) if texts else []
     line_texts = {}
@@ -590,7 +604,22 @@ def self_check(img, bg, layers, text_a) -> dict:
                                cv2.KMEANS_PP_CENTERS)
         dmin = np.min(np.linalg.norm(bp[:, None, :] - pal[None], axis=2), 1)
         tol = np.percentile(np.min(np.linalg.norm(rp[:, None, :] - pal[None], axis=2), 1), 97) + 6
-        odd = max(odd, float((dmin > max(tol, 20)).mean()))
+        # màu của chính lớp chữ (nét, viền, bóng): điểm nền vá giống màu chữ hơn giống nền quanh là vết chữ còn sót
+        try:
+            la = np.asarray(Image.open(L["path"]).convert("RGBA"))
+            lp = la[..., :3][la[..., 3] > 160].reshape(-1, 1, 3)
+        except Exception:  # noqa: BLE001
+            lp = np.zeros((0, 1, 3), np.uint8)
+        if len(lp) >= 20:
+            lp = cv2.cvtColor(lp, cv2.COLOR_RGB2LAB).reshape(-1, 3).astype(np.float32)
+            lp = lp[np.random.default_rng(4).choice(len(lp), min(2000, len(lp)), replace=False)]
+            _, _, lc = cv2.kmeans(lp, min(3, len(lp)), None,
+                                  (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 15, 1.0), 2, cv2.KMEANS_PP_CENTERS)
+            dl = np.min(np.linalg.norm(bp[:, None, :] - lc[None], axis=2), 1)
+            bad = (dmin > max(tol, 20)) & (dl < dmin)
+        else:
+            bad = dmin > max(tol, 20)
+        odd = max(odd, float(bad.mean()))
     resid = 0.0
     if region.any():
         core = text_a > 0.8
@@ -632,8 +661,11 @@ def retype(res: dict) -> dict:
         try:
             a = np.asarray(Image.open(ws[0]["path"]).convert("RGBA")).astype(np.float32)
             m = a[..., 3] > 200
-            if m.any():
-                c = a[..., :3][m].mean(0)
+            if m.sum() > 10:
+                px = a[..., :3][m].astype(np.float32)
+                _, lb, cen = cv2.kmeans(px, 2, None, (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 10, 1.0),
+                                        2, cv2.KMEANS_PP_CENTERS)
+                c = cen[int(np.argmax(np.bincount(lb.ravel(), minlength=2)))]     # màu nét chữ (nhiều điểm nhất)
                 col = "#%02x%02x%02x" % tuple(int(v) for v in c)
         except Exception:  # noqa: BLE001
             pass
@@ -648,3 +680,83 @@ def retype(res: dict) -> dict:
         cv["logo_box"] = {"x": (x + w / 2) / W, "y": (y + h / 2) / H, "h": h / H}
         cv["use_brand_logo"] = False
     return cv
+
+
+# ------------------------------------------------------------------ sửa lớp sau khi bóc
+def _rgba(L):
+    return np.asarray(Image.open(L["path"]).convert("RGBA")).astype(np.float32) / 255
+
+
+def merge_layers(res: dict, idx: list[int]) -> dict:
+    """Gộp các lớp chọn thành một lớp (vd hai mảnh của một từ, hoặc cả dòng). Lớp gộp giữ dòng, từ của lớp đầu."""
+    idx = sorted(set(i for i in idx if 0 <= i < len(res["layers"])))
+    if len(idx) < 2:
+        return res
+    Ls = [res["layers"][i] for i in idx]
+    x0 = min(L["box"][0] for L in Ls)
+    y0 = min(L["box"][1] for L in Ls)
+    x1 = max(L["box"][0] + L["box"][2] for L in Ls)
+    y1 = max(L["box"][1] + L["box"][3] for L in Ls)
+    acc = np.zeros((y1 - y0, x1 - x0, 4), np.float32)
+    for L in Ls:
+        a = _rgba(L)
+        x, y = L["box"][0] - x0, L["box"][1] - y0
+        h, w = a.shape[:2]
+        dst = acc[y:y + h, x:x + w]
+        al = a[..., 3:4]
+        dst[..., :3] = a[..., :3] * al + dst[..., :3] * (1 - al)
+        dst[..., 3:4] = al + dst[..., 3:4] * (1 - al)
+    rgb = np.clip(np.where(acc[..., 3:4] > 1e-4, acc[..., :3] / np.maximum(acc[..., 3:4], 1e-4), 0), 0, 1)
+    out = np.dstack([rgb, acc[..., 3]])
+    first = Ls[0]
+    fn = os.path.splitext(first["path"])[0] + "_gop.png"
+    Image.fromarray((out * 255).astype(np.uint8), "RGBA").save(fn)
+    new = dict(first, box=[int(x0), int(y0), int(x1 - x0), int(y1 - y0)], path=fn,
+               text=" ".join(L.get("text", "") for L in Ls if L.get("text")).strip())
+    keep = [L for i, L in enumerate(res["layers"]) if i not in idx]
+    keep.insert(idx[0], new)
+    res = dict(res, layers=_renumber(keep))
+    return res
+
+
+def split_layer(res: dict, i: int) -> dict:
+    """Tách một lớp làm hai ở khoảng trống dọc lớn nhất (vd hai từ dính nhau)."""
+    L = res["layers"][i]
+    a = _rgba(L)
+    prof = (a[..., 3] > 0.3).sum(0).astype(np.float32)
+    nz = np.where(prof > 0)[0]
+    if len(nz) < 4:
+        return res
+    lo, hi = nz[0] + len(nz) // 6, nz[-1] - len(nz) // 6
+    if hi <= lo:
+        return res
+    cut = int(lo + np.argmin(prof[lo:hi]))
+    parts = []
+    for k, (p0, p1) in enumerate(((0, cut), (cut, a.shape[1]))):
+        sub = a[:, p0:p1]
+        fn = os.path.splitext(L["path"])[0] + f"_t{k}.png"
+        Image.fromarray((sub * 255).astype(np.uint8), "RGBA").save(fn)
+        parts.append(dict(L, box=[L["box"][0] + p0, L["box"][1], p1 - p0, L["box"][3]], path=fn,
+                          text=(L.get("text") or "").split(" ")[0] if k == 0 else
+                          " ".join((L.get("text") or "").split(" ")[1:])))
+    layers = res["layers"][:i] + parts + res["layers"][i + 1:]
+    return dict(res, layers=_renumber(layers))
+
+
+def _renumber(layers: list[dict]) -> list[dict]:
+    """Đánh lại số từ trong từng dòng theo vị trí từ trái sang phải."""
+    by = {}
+    for L in layers:
+        if L.get("kind") == "text":
+            by.setdefault(L.get("line", 0), []).append(L)
+    for ws in by.values():
+        ws.sort(key=lambda z: z["box"][0])
+        for k, z in enumerate(ws):
+            z["word"] = k
+    return layers
+
+
+def save(res: dict) -> None:
+    d = os.path.dirname(res["clean_bg"])
+    with open(os.path.join(d, "bia.json"), "w", encoding="utf-8") as f:
+        json.dump(res, f, ensure_ascii=False, indent=1)

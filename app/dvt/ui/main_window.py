@@ -20,11 +20,21 @@ STEPS = [("library", "Thư viện", "library", None),
          ("images", "4  Ảnh minh hoạ", "images", "images"),
          ("timeline", "5  Timeline và nháp", "timeline", "draft"),
          ("export", "6  Dựng và xuất", "export", "done")]
+STEPS_MEDIA = [("library", "Thư viện", "library", None),
+               ("narr", "1  Lời bình", "script", "script"),
+               ("scenes", "2  Cảnh và bìa", "timeline", "script"),
+               ("voice", "3  Giọng đọc", "voice", "voice"),
+               ("media", "4  Ảnh và video", "images", "images"),
+               ("timeline", "5  Timeline và nháp", "timeline", "draft"),
+               ("export", "6  Dựng và xuất", "export", "done")]
 TOOLS = [("assets", "Kho tư liệu", "assets"), ("lexicon", "Từ điển đọc", "lexicon"), ("settings", "Cài đặt", "settings")]
 
 
 def _make(name, state):
     from .pages import assets, export, images, lexicon, library, script, settings, timeline, topic, voice
+    if name in ("narr", "scenes", "media"):
+        from .pages import media_pages as M
+        return {"narr": M.NarrationPage, "scenes": M.ScenesPage, "media": M.MediaPage}[name](state)
     return {"library": library.LibraryPage, "topic": topic.TopicPage, "script": script.ScriptPage,
             "voice": voice.VoicePage, "images": images.ImagesPage, "timeline": timeline.TimelinePage,
             "export": export.ExportPage, "assets": assets.AssetsPage, "lexicon": lexicon.LexiconPage,
@@ -79,14 +89,21 @@ class MainWindow(QMainWindow):
         s = label("ĐIỀU TRA & PHÂN TÍCH", "BrandSub")
         s.setContentsMargins(20, 0, 0, 10)
         nv.addWidget(s)
+        self.brand_sub = s
         self.proj_lbl = label("Chưa mở video nào", "Muted", True)
         self.proj_lbl.setContentsMargins(20, 4, 12, 12)
         nv.addWidget(self.proj_lbl)
         self.group = QButtonGroup(self)
         self.group.setExclusive(True)
         self.btns: dict[str, QToolButton] = {}
-        for key, text, ic, _stage in STEPS:
-            nv.addWidget(self._nav_btn(key, text, ic))
+        self.step_box = QVBoxLayout()
+        self.step_box.setSpacing(2)
+        nv.addLayout(self.step_box)
+        for key, text, ic, _stage in STEPS + STEPS_MEDIA:
+            if key not in self.btns:
+                self.step_box.addWidget(self._nav_btn(key, text, ic))
+        self._engine = ""
+        self._apply_engine("desk")
         nv.addSpacing(14)
         sep = label("CÔNG CỤ", "Kicker")
         sep.setContentsMargins(20, 0, 0, 4)
@@ -97,6 +114,7 @@ class MainWindow(QMainWindow):
         ver = label("Phim tài liệu điều tra, phân tích\nkhông dùng ảnh mặt người thật", "Muted")
         ver.setContentsMargins(20, 0, 8, 0)
         nv.addWidget(ver)
+        self.footer = ver
         mid.addWidget(nav)
 
         self.stack = QStackedWidget()
@@ -199,7 +217,33 @@ class MainWindow(QMainWindow):
         a.start()
         self._page_anim = a
 
+    def steps(self):
+        return STEPS_MEDIA if self._engine == "media" else STEPS
+
+    def _apply_engine(self, eng):
+        if eng == self._engine:
+            return
+        self._engine = eng
+        from ..story import kinds as K
+        keys = [k for k, *_ in self.steps()]
+        for b in self.btns.values():
+            if self.step_box.indexOf(b) >= 0:
+                self.step_box.removeWidget(b)
+        for k in keys:                      # thứ tự nút theo các bước của loại video đang mở
+            self.step_box.addWidget(self.btns[k])
+        for key, b in self.btns.items():
+            if key not in [t[0] for t in TOOLS]:
+                b.setVisible(key in keys)
+        for key, text, _ic, _st in self.steps():
+            self.btns[key].setText("  " + text)
+        if hasattr(self, "brand_sub"):
+            self.brand_sub.setText(K.ENGINE_NAME.upper() if eng == "media" else "ĐIỀU TRA & PHÂN TÍCH")
+        if hasattr(self, "footer"):
+            self.footer.setVisible(eng != "media")
+
     def _project(self):
+        p = self.state.project
+        self._apply_engine(p.engine if p else "desk")
         self._project_label()
 
     def _project_label(self):
@@ -210,8 +254,20 @@ class MainWindow(QMainWindow):
             return
         self.proj_lbl.setText("ĐANG MỞ\n" + p.title)
         self.setWindowTitle(f"{p.title} · {paths.APP_NAME}")
-        order = [s for _, _, _, s in STEPS if s]
         cur = p.data.get("stage", "")
+        if self._engine == "media":
+            import os
+            d = p.data
+            done = {"narr": bool(p.scenes), "scenes": bool(p.scenes),
+                    "voice": bool((d.get("voice") or {}).get("timeline")),
+                    "media": any(sc.get("shots") for sc in p.scenes),
+                    "timeline": bool(d.get("outputs", {}).get("draft")) and os.path.exists(d["outputs"]["draft"]),
+                    "export": cur == "done"}
+            for key, text, _ic, stage in STEPS_MEDIA:
+                if stage:
+                    self.btns[key].setText("  " + text + ("  ✓" if done.get(key) else ""))
+            return
+        order = [s for _, _, _, s in STEPS if s]
         done = order.index(cur) if cur in order else -1
         for i, (key, text, _ic, stage) in enumerate(STEPS):
             if stage:

@@ -23,7 +23,13 @@ DEFAULTS: dict = {
         "provider": "gemini",         # gemini (khoá Gemini nhập trực tiếp) | gateway (cổng AI Gateway, khoá gw-…)
     },
     "gateway": {"url": "", "key_enc": "", "model": "", "models": [], "default_model": ""},
+    "media": {
+        "ai": "",                     # AI xem và ghép ảnh: "" theo cài đặt chung | gemini | gateway
+        "privacy_ok": False,          # đã đồng ý gửi ảnh thu nhỏ cho AI
+    },
     "content": {
+        "engine": "desk",             # desk (Điều tra và phân tích) | media (Video thuyết minh)
+        "kind": "tong_ket",
         "mode": "case",               # case (Vụ án) | analysis (Phân tích)
         "minutes": 5,                 # 3 .. 10
         "template": "",               # mix template key, empty = by mode

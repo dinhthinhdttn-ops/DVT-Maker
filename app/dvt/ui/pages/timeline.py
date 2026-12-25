@@ -379,7 +379,8 @@ class TimelinePage(Page):
         split.setSizes([420, 360])
 
         self.tracks.seek.connect(self.seek)
-        self.tracks.open_scene.connect(lambda i: self.state.goto.emit("script", {"scene": i}))
+        self.tracks.open_scene.connect(lambda i: self.state.goto.emit(
+            "scenes" if self.p and self.p.engine == "media" else "script", {"scene": i}))
         self.tracks.scene_menu.connect(self.menu)
         self.tracks.scene_moved.connect(self.move_scene)
         self.tracks.scene_resized.connect(self.resize_scene)
@@ -397,7 +398,22 @@ class TimelinePage(Page):
         r.event.connect(self._ev)
 
     # ------------------------------------------------------------ dữ liệu
+    def _fill_moods(self):
+        """Nhạc nền: Video thuyết minh có thêm nhạc trang trọng, tươi sáng, truyền cảm hứng."""
+        media = self.p.engine == "media"
+        if getattr(self, "_moods_for", None) == media:
+            return
+        self._moods_for = media
+        self.mood.clear()
+        keys = list(S.MUSIC_ORDER)
+        if media:
+            keys = ["trang_trong", "tuoi_sang", "cam_hung", "explore", "news", "sad", "none"]
+        from ...audio.mix import MOODS
+        for k in keys:
+            self.mood.addItem(S.MUSIC_MOODS.get(k) or MOODS.get(k, k), k)
+
     def reload(self):
+        self._fill_moods()
         d = self.p.data
         v = self.state.cfg["video"]
         mood = d.get("music_mood") or v.get("music_mood") or ""
@@ -410,7 +426,7 @@ class TimelinePage(Page):
         self.load_video()
 
     def on_data(self, part):
-        if part in ("script", "voice", "images"):
+        if part in ("script", "voice", "images", "media", "match", "narration"):
             self.build_tracks()
 
     def build_tracks(self):
@@ -514,6 +530,16 @@ class TimelinePage(Page):
     def menu(self, i, pos):
         sc = self.p.scenes[i]
         m = QMenu(self)
+        if self.p.engine == "media":
+            from ...render.media.layouts import LAYOUTS
+            m.addAction("Sửa cảnh này", lambda: self.state.goto.emit("scenes", {"scene": i}))
+            sub = m.addMenu("Bố cục")
+            for k, t in LAYOUTS.items():
+                a = sub.addAction(t, lambda k=k: self.quick(i, "layout", k))
+                a.setCheckable(True)
+                a.setChecked(sc.get("layout") == k)
+            m.exec(pos)
+            return
         m.addAction("Sửa cảnh này", lambda: self.state.goto.emit("script", {"scene": i}))
         m.addAction(("Bỏ" if sc.get("hit") else "Đánh dấu") + " cảnh kịch tính", lambda: self.quick(i, "hit", not sc.get("hit")))
         for key, order, title in (("tone", S.TONE_ORDER, "Tông màu"), ("camera", S.CAMERA_ORDER, "Camera"),

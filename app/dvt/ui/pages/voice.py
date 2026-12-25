@@ -24,7 +24,9 @@ class VoicePage(Page):
                          "Whisper nghe lại và tô đỏ câu nghe khác lời.")
         self.go = button("Đọc giọng", "Primary", self.read)
         self.actions.addWidget(self.go)
-        self.actions.addWidget(button("Sang ảnh  →", "Gold", lambda: self.state.goto.emit("images", {})))
+        self.next_btn = button("Sang ảnh  →", "Gold", lambda: self.state.goto.emit(
+            "media" if self.p and self.p.engine == "media" else "images", {}))
+        self.actions.addWidget(self.next_btn)
         c = Card("Cách làm giọng")
         row = QHBoxLayout()
         self.mode = ChipGroup([("tts", "Máy đọc (VieNeu)"), ("import", "Giọng thật của anh (tệp mp3/wav)")])
@@ -44,6 +46,9 @@ class VoicePage(Page):
         row.addWidget(self.file_lbl, 1)
         self.pick = button("Chọn tệp giọng…", "", self.pick_file)
         row.addWidget(self.pick)
+        self.srt_btn = button("Giọng kèm phụ đề .srt…", "", self.pick_srt,
+                              "Có sẵn tệp giọng và tệp phụ đề .srt khớp lời bình: tool khớp theo phụ đề, nhanh và đúng hơn")
+        row.addWidget(self.srt_btn)
         c.lay.addLayout(row)
         self.state_lbl = label("", "Muted", True)
         c.lay.addWidget(self.state_lbl)
@@ -91,6 +96,9 @@ class VoicePage(Page):
         self.mode.set_value(v.get("mode", "tts"))
         self.file_lbl.setText(v.get("file") or "Chưa chọn tệp")
         self.mode_changed()
+        media = self.p.engine == "media"
+        self.srt_btn.setVisible(media)
+        self.next_btn.setText("Sang Ảnh và video  →" if media else "Sang ảnh  →")
         ok = M.is_installed("vieneu_turbo")
         wh = M.is_installed("whisper_small")
         self.state_lbl.setText(("VieNeu đã cài." if ok else "Lần đầu đọc giọng sẽ tự tải VieNeu (khoảng 650 MB).")
@@ -145,6 +153,18 @@ class VoicePage(Page):
             self.p.data["voice"]["file"] = f
             self.p.save()
             self.file_lbl.setText(f)
+
+    def pick_srt(self):
+        if not self.p.scenes:
+            info(self, "Chưa có lời bình", "Anh tách lời bình trước.")
+            return
+        a, _ = QFileDialog.getOpenFileName(self, "Tệp giọng", "", "Âm thanh (*.mp3 *.wav *.m4a *.ogg *.flac *.aac)")
+        if not a:
+            return
+        s_, _ = QFileDialog.getOpenFileName(self, "Tệp phụ đề .srt của giọng này", os.path.dirname(a), "Phụ đề (*.srt)")
+        if not s_:
+            return
+        self.run("voice", lambda st: st.import_srt(a, s_), "Khớp giọng theo phụ đề")
 
     def read(self):
         if not self.p.scenes:

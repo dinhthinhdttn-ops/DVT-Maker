@@ -115,6 +115,14 @@ class SettingsPage(Page):
         self.provider.addItem("AI Gateway (cổng dùng chung, khoá gw-…)", "gateway")
         self.provider.setCurrentIndex(max(0, self.provider.findData(g.get("provider", "gemini"))))
         pc.lay.addWidget(field("Dùng", self.provider))
+        self.media_ai = QComboBox()
+        self.media_ai.addItem("Theo lựa chọn ở trên", "")
+        self.media_ai.addItem("Khoá Gemini", "gemini")
+        self.media_ai.addItem("AI Gateway", "gateway")
+        self.media_ai.setCurrentIndex(max(0, self.media_ai.findData((cfg.get("media") or {}).get("ai", ""))))
+        pc.lay.addWidget(field("AI xem và ghép ảnh (Video thuyết minh)", self.media_ai,
+                               "Dùng cho việc AI xem ảnh, ghép ảnh với lời bình và tìm vùng chữ trên bìa. Có thể "
+                               "dùng nguồn khác với việc viết kịch bản, ví dụ viết bằng cổng, xem ảnh bằng khoá riêng."))
         gw = cfg.setdefault("gateway", {})
         self.gw_card = Card("AI Gateway", "Địa chỉ cổng lấy ở đầu trang quản lý cổng. Khoá gw tạo riêng cho DVT Maker "
                                           "ở mục Phần mềm kết nối. Khoá được mã hoá bằng tài khoản Windows của anh.")
@@ -519,6 +527,7 @@ class SettingsPage(Page):
         g["rpm"], g["rpd"] = self.rpm.value(), self.rpd.value()
         g["retries"], g["backoff"] = self.retries.value(), self.backoff.value()
         g["provider"] = self.provider.currentData() or "gemini"
+        cfg.setdefault("media", {})["ai"] = self.media_ai.currentData() or ""
         gw = cfg.setdefault("gateway", {})
         from ...gemini.gateway import valid_key, valid_url
         warn = []
@@ -536,7 +545,7 @@ class SettingsPage(Page):
             self._gw_saved = newk
             self._gw_placeholder()
         gw["model"] = self.gw_model.currentData() or ""
-        if g["provider"] == "gateway" and not (gw.get("url") and gw.get("key_enc")):
+        if "gateway" in (g["provider"], cfg["media"]["ai"]) and not (gw.get("url") and gw.get("key_enc")):
             warn.append("Anh nhập đủ địa chỉ cổng và khoá gw để dùng AI Gateway.")
         ct = cfg["content"]
         ct["minutes"] = self.minutes.value()

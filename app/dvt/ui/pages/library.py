@@ -6,9 +6,10 @@ import shutil
 import time
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFrame, QHBoxLayout, QLabel, QLineEdit,
-                               QPlainTextEdit, QSpinBox, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFrame, QHBoxLayout, QLabel, QLineEdit,
+                               QPlainTextEdit, QSpinBox, QStackedWidget, QVBoxLayout, QWidget)
 
+from ...story import kinds as K
 from ...story import styles as S
 from ...story.project import STAGE_LABELS, STAGES, Project
 from ..base import Page, ask, button, label, thumb
@@ -21,9 +22,24 @@ class NewDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Video mới")
         self.setMinimumWidth(560)
-        v = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setSpacing(12)
+        outer.addWidget(label("VIDEO MỚI", "Kicker"))
+        self.engine = ChipGroup([("desk", K.DESK_NAME), ("media", K.ENGINE_NAME)])
+        self.engine.set_value(cfg["content"].get("engine", "desk"))
+        outer.addWidget(field("Loại video", self.engine,
+                              f"{K.DESK_NAME}: phim tài liệu từ nguồn báo chí, ảnh minh hoạ do AI vẽ.\n"
+                              f"{K.ENGINE_NAME}: dựng từ lời bình và ảnh, video thật của anh (tổng kết, giới thiệu, "
+                              "phân tích số liệu...)."))
+        self.pages = QStackedWidget()
+        outer.addWidget(self.pages, 1)
+        desk = QWidget()
+        v = QVBoxLayout(desk)
+        v.setContentsMargins(0, 0, 0, 0)
         v.setSpacing(12)
-        v.addWidget(label("MỞ HỒ SƠ MỚI", "Kicker"))
+        self.pages.addWidget(desk)
+        self.pages.addWidget(self._media_form(cfg))
+        self.engine.changed.connect(lambda *_: self._switch())
         self.topic = QPlainTextEdit()
         self.topic.setPlaceholderText("Chủ đề hoặc ý tưởng. Ví dụ: Vụ lừa đảo tiền ảo 1.000 tỷ ở TP.HCM năm 2023")
         self.topic.setFixedHeight(90)
@@ -61,13 +77,106 @@ class NewDialog(QDialog):
         self.links.setPlaceholderText("Dán link bài báo, mỗi dòng một link (có thể bỏ trống, AI sẽ tự tìm)")
         self.links.setFixedHeight(80)
         v.addWidget(field("Link nguồn", self.links))
+        v.addStretch(1)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         bb.button(QDialogButtonBox.Ok).setText("Tạo")
         bb.button(QDialogButtonBox.Ok).setObjectName("Primary")
         bb.button(QDialogButtonBox.Cancel).setText("Huỷ")
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
-        v.addWidget(bb)
+        outer.addWidget(bb)
+        self._switch()
+
+    # ------------------------------------------------ Video thuyết minh
+    def _media_form(self, cfg) -> QWidget:
+        from ...render.media import themes as T
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(12)
+        self.m_title = QLineEdit()
+        self.m_title.setPlaceholderText("Tên video, ví dụ: Tổng kết công tác Mặt trận năm 2026")
+        v.addWidget(field("Tên video", self.m_title))
+        row = QHBoxLayout()
+        self.kind = QComboBox()
+        allk = K.all_kinds()
+        for g, gl in K.GROUPS.items():
+            self.kind.addItem("— " + gl + " —", None)
+            self.kind.model().item(self.kind.count() - 1).setEnabled(False)
+            for k in K.order():
+                if allk[k].get("group") == g:
+                    self.kind.addItem(("★ " if allk[k].get("custom") else "") + allk[k]["label"], k)
+        self.kind.setCurrentIndex(max(1, self.kind.findData(cfg["content"].get("kind", "tong_ket"))))
+        self.kind.currentIndexChanged.connect(self._kind_changed)
+        row.addWidget(field("Loại nội dung", self.kind), 1)
+        self.theme = QComboBox()
+        for k in T.order():
+            self.theme.addItem(T.get(k).get("label", k), k)
+        self.theme.currentIndexChanged.connect(self._theme_preview)
+        row.addWidget(field("Mẫu giao diện", self.theme), 1)
+        v.addLayout(row)
+        self.kind_desc = label("", "Muted", True)
+        v.addWidget(self.kind_desc)
+        self.theme_pic = QLabel()
+        self.theme_pic.setFixedHeight(150)
+        self.theme_pic.setAlignment(Qt.AlignCenter)
+        self.theme_pic.setStyleSheet("background:#000; border-radius:6px;")
+        v.addWidget(self.theme_pic)
+        self.theme_hint = label("", "Muted", True)
+        v.addWidget(self.theme_hint)
+        self.start = ChipGroup([("paste", "Dán lời bình có sẵn"), ("idea", "Từ ý tưởng, AI viết")])
+        self.start.set_value("paste")
+        self.start.changed.connect(lambda *_: self._start_changed())
+        v.addWidget(field("Bắt đầu từ", self.start,
+                          "Dán lời bình: giữ nguyên từng chữ anh viết, tool chỉ chia phần, chia cảnh.\n"
+                          "Từ ý tưởng: AI viết lời bình từ chủ đề và nguồn anh đưa, anh sửa lại sau."))
+        self.idea = QPlainTextEdit()
+        self.idea.setPlaceholderText("Ý tưởng, nội dung chính, số liệu anh có…")
+        self.idea.setFixedHeight(80)
+        self.idea_box = field("Ý tưởng", self.idea)
+        v.addWidget(self.idea_box)
+        self.m_minutes = QSpinBox()
+        self.m_minutes.setRange(1, 20)
+        self.m_minutes.setSuffix(" phút")
+        self.m_minutes.setValue(3)
+        self.min_box = field("Độ dài dự kiến", self.m_minutes)
+        v.addWidget(self.min_box)
+        v.addStretch(1)
+        self._kind_changed()
+        self._start_changed()
+        return w
+
+    def _switch(self):
+        media = self.engine.value() == "media"
+        self.pages.setCurrentIndex(1 if media else 0)
+        self.setMinimumHeight(640 if media else 0)
+        if media:
+            self._theme_preview()
+
+    def _kind_changed(self, *_):
+        k = K.get(self.kind.currentData() or "tong_ket")
+        self.kind_desc.setText(k.get("desc", ""))
+        i = self.theme.findData(k.get("theme", "do_vang"))
+        if i >= 0:
+            self.theme.setCurrentIndex(i)
+
+    def _start_changed(self):
+        idea = self.start.value() == "idea"
+        self.idea_box.setVisible(idea)
+        self.min_box.setVisible(idea)
+
+    def _theme_preview(self, *_):
+        from ...render.media import themes as T
+        from ..media_preview import theme_frames, to_pixmap
+        k = self.theme.currentData() or "do_vang"
+        self.theme_hint.setText(T.get(k).get("hint", ""))
+        try:
+            import numpy as np
+            f = theme_frames(k)
+            pm = to_pixmap(np.hstack(f))
+            self.theme_pic.setPixmap(pm.scaledToHeight(150, Qt.SmoothTransformation))
+        except Exception as e:  # noqa: BLE001
+            self.theme_pic.setText("Không xem trước được: " + str(e)[:80])
 
     def _preview(self):
         from ..common import show_mix_preview
@@ -75,8 +184,13 @@ class NewDialog(QDialog):
         show_mix_preview(self, key, self.prev_btn)
 
     def values(self) -> dict:
+        if self.engine.value() == "media":
+            title = self.m_title.text().strip() or self.idea.toPlainText().strip().split("\n")[0][:90]
+            return {"engine": "media", "title": title or "Video mới", "topic": self.idea.toPlainText().strip() or title,
+                    "kind": self.kind.currentData() or "tong_ket", "theme": self.theme.currentData() or "do_vang",
+                    "start": self.start.value() or "paste", "minutes": self.m_minutes.value()}
         topic = self.topic.toPlainText().strip()
-        return {"topic": topic, "title": topic.split("\n")[0][:90] or "Video mới", "mode": self.mode.value(),
+        return {"engine": "desk", "topic": topic, "title": topic.split("\n")[0][:90] or "Video mới", "mode": self.mode.value(),
                 "minutes": self.minutes.value(), "template": self.tpl.currentData(), "tone": self.tone.currentData(),
                 "links": [x.strip() for x in self.links.toPlainText().splitlines() if x.strip().startswith("http")]}
 
@@ -101,7 +215,10 @@ class Folder(QFrame):
         t.setMaximumHeight(52)
         v.addWidget(t)
         row = QHBoxLayout()
-        kind = label("VỤ ÁN" if info.get("mode") == "case" else "PHÂN TÍCH", "Stamp")
+        if info.get("engine") == "media":
+            kind = label(K.get(info.get("kind") or "tong_ket").get("label", "").upper()[:22], "Stamp")
+        else:
+            kind = label("VỤ ÁN" if info.get("mode") == "case" else "PHÂN TÍCH", "Stamp")
         row.addWidget(kind)
         st = info.get("stage") or "topic"
         b = label(STAGE_LABELS.get(st, st), "BadgeDone" if st == "done" else "Badge")
@@ -158,6 +275,20 @@ class LibraryPage(Page):
         if d.exec() != QDialog.Accepted:
             return
         v = d.values()
+        self.state.cfg["content"]["engine"] = v["engine"]
+        if v["engine"] == "media":
+            self.state.cfg["content"]["kind"] = v["kind"]
+            self.state.save_cfg()
+            kind = K.get(v["kind"])
+            p = Project.create(v["title"], "media", engine="media")
+            p.data.update({"topic": v["topic"], "kind": v["kind"], "theme": v["theme"], "start": v["start"],
+                           "minutes": v["minutes"], "read_headings": True,
+                           "subtitles": bool(kind.get("subtitles")), "music_mood": kind.get("music", "trang_trong")})
+            p.save()
+            self.state.open(p)
+            self.state.goto.emit("narr", {})
+            return
+        self.state.save_cfg()
         if not v["topic"]:
             return
         p = Project.create(v["title"], v["mode"])
@@ -175,6 +306,11 @@ class LibraryPage(Page):
             info(self, "Không mở được", str(e))
             return
         st = self.state.project.data.get("stage", "topic")
+        if self.state.project.engine == "media":
+            page = {"topic": "narr", "script": "scenes", "voice": "media", "images": "media", "draft": "timeline",
+                    "render": "export", "done": "export"}.get(st, "narr")
+            self.state.goto.emit(page, {})
+            return
         page = {"topic": "topic", "research": "script", "script": "script", "voice": "timeline",
                 "images": "timeline", "draft": "timeline", "render": "export", "done": "export"}.get(st, "topic")
         self.state.goto.emit(page, {})

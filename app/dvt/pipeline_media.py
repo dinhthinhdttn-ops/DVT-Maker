@@ -2,6 +2,7 @@
 AI xem và ghép ảnh, nhập giọng kèm srt, chuẩn bị video."""
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 
@@ -46,6 +47,25 @@ def srt_words(cues) -> list[tuple[str, float, float]]:
 
 
 class MediaMixin:
+    # ------------------------------------------------------------ AI cho việc xem ảnh, ghép ảnh
+    @contextlib.contextmanager
+    def media_ai(self):
+        """Dùng khoá Gemini hay AI Gateway cho việc xem ảnh, ghép ảnh, tìm vùng chữ trên bìa: theo Cài đặt
+        (mục AI ghép ảnh). Để 'theo cài đặt chung' thì dùng như mọi việc AI khác."""
+        want = (self.cfg.get("media") or {}).get("ai", "")
+        g = self.cfg["gemini"]
+        cur = g.get("provider") or "gemini"
+        if want not in ("gemini", "gateway") or want == cur:
+            yield
+            return
+        old_gem, old_cfg = self._gem, self.cfg
+        self.cfg = dict(old_cfg, gemini=dict(g, provider=want))     # bản sao: không đụng cài đặt chung
+        self._gem = None
+        try:
+            yield
+        finally:
+            self.cfg, self._gem = old_cfg, old_gem
+
     # ------------------------------------------------------------ lời bình
     def kind(self) -> dict:
         return K.get(self.p.data.get("kind") or "tong_ket")
@@ -133,7 +153,9 @@ class MediaMixin:
 
     def describe_media(self) -> int:
         items = MA.usable(self.p)
-        n = MT.describe(self.gem(), self.model("fast"), items, lambda f, t: self.prog("images", f, t),
+        with self.media_ai():
+            gem, model = self.gem(), self.model("fast")
+        n = MT.describe(gem, model, items, lambda f, t: self.prog("images", f, t),
                         self.h.cancelled)
         self.p.save()
         self.log(f"AI đã xem {n} tư liệu")
@@ -150,7 +172,9 @@ class MediaMixin:
                 if any(not it.get("desc") for it in items) and self.p.data.get("media", {}).get("ai_ok"):
                     self.describe_media()
                 self.prog("images", 0.6, "AI ghép tư liệu với câu")
-                ai = MT.ai_match(self.gem(), self.model("fast"), self.p.scenes, items)
+                with self.media_ai():
+                    gem, model = self.gem(), self.model("fast")
+                ai = MT.ai_match(gem, model, self.p.scenes, items)
             except Exception as e:  # noqa: BLE001
                 self.log(f"Không dùng được AI để ghép ({str(e)[:160]}), ghép theo tên thư mục và thứ tự")
                 ai = None

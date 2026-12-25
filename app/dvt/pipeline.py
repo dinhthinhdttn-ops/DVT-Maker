@@ -534,6 +534,13 @@ class Steps(MediaMixin):
         scale = 1.0 if q == "1080" else 2 / 3
         outd = self.out_dir()
         res = {}
+        if self.p.engine == "media":
+            from .story import narration as N
+            bad = N.check_numbers(self.p.scenes, self.p.data.get("sources"))
+            if bad:
+                lst = "; ".join(f"cảnh {b['scene'] + 1}: {b['value']}" for b in bad[:6])
+                raise RuntimeError("Chưa dựng bản đẹp: có số trên màn hình chưa tìm thấy trong câu nguồn (" + lst +
+                                   "). Anh sửa ở bước Cảnh và bìa: ghi đúng số trong câu, hoặc ghi câu nguồn.")
         for n, ratio in enumerate(ratios):
             self.stop_check()
             pl = self.plan(ratio)

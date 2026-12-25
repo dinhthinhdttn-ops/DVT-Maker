@@ -74,7 +74,8 @@ class Project:
                 try:
                     d = json.load(open(pj, encoding="utf-8"))
                     out.append({"folder": os.path.join(root, name), "title": d.get("title", name),
-                                "mode": d.get("mode"), "stage": d.get("stage"), "updated": d.get("updated", 0),
+                                "mode": d.get("mode"), "engine": d.get("engine", "desk"), "kind": d.get("kind", ""),
+                                "stage": d.get("stage"), "updated": d.get("updated", 0),
                                 "thumb": d.get("outputs", {}).get("thumb") or next(
                                     (v.get("thumb") for v in (d.get("previews", {}).get("16x9") or {}).values()
                                      if v.get("thumb")), ""),
