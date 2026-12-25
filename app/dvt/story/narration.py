@@ -276,7 +276,9 @@ def build_scenes(doc: dict, kind: dict, read_headings: bool = True) -> tuple[lis
                     groups.append(cur)
                     cur = []
             if cur:
-                if groups and len(cur) == 1 and len(groups[-1]) < 3 and len(cur[0]) < 120:
+                if groups and len(cur) == 1 and len(groups[-1]) < 3 and len(cur[0]) < 120 and \
+                        not list_items(cur[0]) and not (numbers_in(cur[0]) and
+                                                        any(numbers_in(x) for x in groups[-1])):
                     groups[-1] += cur
                 else:
                     groups.append(cur)

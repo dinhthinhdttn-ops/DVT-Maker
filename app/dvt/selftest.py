@@ -31,6 +31,15 @@ READS = {  # câu viết -> chữ phải có trong lời đọc
 }
 
 
+MEDIA_TEXT = """TỔNG KẾT NĂM 2026
+PHẦN I. KẾT QUẢ NỔI BẬT
+Năm 2026, xã vận động được 129.100.000 đồng cho Quỹ Vì người nghèo. Từ nguồn quỹ, xã trao 50 xe đạp và 101 suất quà.
+Các việc chính gồm: tuyên truyền, vận động Nhân dân; chăm lo an sinh xã hội; xây dựng nông thôn mới.
+PHẦN II. PHƯƠNG HƯỚNG
+Năm tới, xã tiếp tục phát huy sức mạnh đoàn kết, chăm lo đời sống Nhân dân.
+Xin trân trọng cảm ơn!"""
+
+
 def run(out_dir: str) -> int:
     out_dir = os.path.abspath(out_dir)
     os.makedirs(out_dir, exist_ok=True)
@@ -60,6 +69,8 @@ def run(out_dir: str) -> int:
         need.update({"font_inter": paths.asset_path("fonts", "Inter-Regular.ttf"),
                      "font_inter_bold": paths.asset_path("fonts", "Inter-Bold.ttf"),
                      "font_hand": paths.asset_path("fonts", "PatrickHand-Regular.ttf"),
+                     "font_montserrat": paths.asset_path("fonts", "Montserrat-ExtraBold.ttf"),
+                     "font_lora": paths.asset_path("fonts", "Lora-Bold.ttf"),
                      "icon": paths.asset_path("icons", "app.png")})
         from .story import styles as S_
         need.update({f"preview_{k}": paths.asset_path("previews", f"{k}.mp4") for k in S_.MIX_ORDER
@@ -152,6 +163,73 @@ def run(out_dir: str) -> int:
                 "qa": qa.summary(qa.check(p, cfg)), "draft": os.path.basename(draft)}
     step("video", video)
 
+    def media():
+        """Video thuyết minh: lời bình có sẵn, ảnh và video mẫu, bìa bóc lớp, dựng nháp và bản đẹp 720p."""
+        import numpy as np
+        import soundfile as sf
+        from PIL import Image, ImageDraw, ImageFont
+        from . import config as C
+        from . import sample_media as SM
+        from .pipeline import Hooks, Steps
+        from .render.media import draw as D
+        from .render.video import ffmpeg_bin, probe_duration
+        from .story import cover_split as CS
+        from .story.project import Project
+        from .text import normalize
+        p = Project.create("Tự kiểm tra thuyết minh", "media", engine="media")
+        p.data.update({"kind": "tong_ket", "theme": "do_vang", "read_headings": True})
+        cfg = C.load()
+        cfg["whisper"]["enabled"] = False
+        cfg["video"]["quality"] = "720"
+        cfg["video"]["workers"] = 2
+        logs = []
+        st = Steps(p, cfg, Hooks(log=logs.append))
+        st.set_narration(MEDIA_TEXT, use_ai=False)
+        d = os.path.join(p.folder, "tu_lieu")
+        SM.make_set(d, 6, 1, ffmpeg_bin())
+        st.add_media([d])
+        st.match_media(use_ai=False)
+        # bìa mở đầu: bìa hoàn chỉnh vẽ sẵn, tool bóc lớp
+        W, H = 1280, 720
+        im = Image.new("RGB", (W, H), (150, 20, 26))
+        dr = ImageDraw.Draw(im)
+        dr.text((W // 2, 330), "TỔNG KẾT NĂM 2026", font=ImageFont.truetype(D.font_path("montserrat", "ExtraBold"), 70),
+                fill=(255, 214, 90), anchor="mm")
+        dr.text((W // 2, 420), "Ủy ban xã Đức Lương", font=ImageFont.truetype(D.font_path("montserrat", "Bold"), 38),
+                fill=(255, 214, 90), anchor="mm")
+        cov = os.path.join(p.folder, "bia_goc.png")
+        im.save(cov)
+        res = CS.split(cov, CS.find_text_regions(CS.load(cov)), os.path.join(p.folder, "covers", "boc"))
+        if not res["ok"]:
+            raise RuntimeError("bóc lớp bìa chưa đạt: " + json.dumps(res["check"], ensure_ascii=False))
+        p.scenes[0]["cover"] = res
+        p.save()
+        nz = normalize.Normalizer({}, "nghìn")
+        rng = np.random.default_rng(2)
+        for x in p.sentences():
+            sp = nz.spoken(x["spoken"])
+            n = int(len(sp.split()) / 2.8 * 48000)
+            sig = rng.normal(0, 0.08, n) * np.sin(np.linspace(0, np.pi * len(sp.split()), n)) ** 2
+            sf.write(os.path.join(p.sub("voice"), st.voice_key(sp) + ".wav"), sig.astype(np.float32), 48000)
+        tl = st.voice()
+        t = time.time()
+        draft = st.draft("16x9")
+        t_draft = time.time() - t
+        t = time.time()
+        r = st.render(["16x9"], shorts=False)
+        t_render = time.time() - t
+        dur = probe_duration(r["16x9"])
+        if dur < tl["duration"] - 0.5:
+            raise RuntimeError(f"video dài {dur:.1f} giây, giọng {tl['duration']:.1f} giây")
+        out = os.path.join(out_dir, "thuyet_minh_16x9.mp4")
+        shutil.copy(r["16x9"], out)
+        state["media_project"] = p.folder
+        return {"scenes": len(p.scenes), "voice_sec": round(tl["duration"], 1), "video_sec": round(dur, 1),
+                "draft_sec": round(t_draft, 1), "render_sec": round(t_render, 1), "draft": os.path.basename(draft),
+                "cover_psnr": res["check"]["psnr"],
+                "shots": sum(len(sc.get("shots") or []) for sc in p.scenes)}
+    step("media", media)
+
     def venv():
         from .engines.runtime import bundled_python
         py = bundled_python()
@@ -190,6 +268,18 @@ def run(out_dir: str) -> int:
                     app.processEvents()
                     time.sleep(0.01)
                 w.grab().save(os.path.join(out_dir, f"ui_{W}x{H}_{n}.png"))
+                shots += 1
+        if state.get("media_project"):           # các trang của Video thuyết minh
+            w.state.open(Project.open(state["media_project"]))
+            from .ui.main_window import STEPS_MEDIA
+            w.resize(1060, 680)
+            for n in [s[0] for s in STEPS_MEDIA]:
+                w.goto(n, {})
+                end = time.time() + 0.2
+                while time.time() < end:
+                    app.processEvents()
+                    time.sleep(0.01)
+                w.grab().save(os.path.join(out_dir, f"ui_thuyet_minh_{n}.png"))
                 shots += 1
         w.close()
         return {"shots": shots, "font": fam}
